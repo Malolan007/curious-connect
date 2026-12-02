@@ -14,7 +14,7 @@ import { moderateResponse, setActiveSlide, setEventStatus, setPhase } from '@/se
 import type { SlidePhase } from '@/types/events'
 
 function JoinPanel({ pin, large }: { pin: string; large?: boolean }) {
-  const joinUrl = `${window.location.origin}/join?pin=${pin}`
+  const joinUrl = `${window.location.origin}${import.meta.env.BASE_URL}join?pin=${pin}`
   return (
     <div className={large ? 'grid grid-cols-[1.4fr_1fr] items-center gap-[4cqw] p-[6cqw]' : 'flex items-center gap-[3cqw] rounded-[2cqw] bg-ink/95 p-[3cqw] shadow-2xl ring-1 ring-white/20'}>
       <div>

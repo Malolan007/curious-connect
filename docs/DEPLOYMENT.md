@@ -67,6 +67,21 @@ git push -u origin release/phase-7
 
 Then open a pull request on GitHub and merge it when you are satisfied.
 
+## GitHub Pages (automated alternative)
+
+The `.github/workflows/pages.yml` workflow builds and deploys the site whenever changes are pushed to `main` (or when
+started manually from the Actions tab). In the repository's **Settings → Pages**, set the build and deployment source
+to **GitHub Actions**.
+
+Add these repository Actions secrets if the deployed site should connect to Supabase:
+
+- `VITE_SUPABASE_URL`: the Supabase project URL
+- `VITE_SUPABASE_ANON_KEY`: the public publishable/anon key (never a secret or `service_role` key)
+
+These are embedded in the public frontend build. The workflow also preserves client-side routes, so direct navigation
+and refreshes such as `/admin` work. Set the Supabase **Site URL** and allowed redirect URLs to the Pages site URL shown
+by the workflow.
+
 ## 5. Cloudflare Pages
 
 Settings: build command `npm run build`, output directory `dist`, environment variables `VITE_SUPABASE_URL`,
