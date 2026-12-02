@@ -12,7 +12,7 @@
     "test": "vitest run",
     "e2e": "bash supabase/tests/e2e.sh",
     "demo": "npm install --prefix demo --no-audit --no-fund && node demo/build.mjs && node demo/server.mjs",
-    "demo:sql-test": "node demo/sql-tests.mjs",
+    "demo:sql-test": "npm install --prefix demo --no-audit --no-fund && node demo/sql-tests.mjs",
     "demo:smoke": "node demo/smoke.mjs"
   },
   "dependencies": {

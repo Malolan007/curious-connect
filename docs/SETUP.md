@@ -28,7 +28,7 @@ Quiz answers are scored on the server, phones show correct or incorrect, points 
 
 ---
 
-## 1. Run the app on your computer
+## 0. Try it first without Supabase (optional)
 
 1. Unzip the project. You get a folder called `rr-connect`.
 2. Open a terminal in that folder (Windows: click the folder's address bar, type `cmd`, Enter. Mac: right-click the

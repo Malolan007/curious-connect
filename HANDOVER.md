@@ -1,7 +1,7 @@
 # RR-Connect: Handover Document
 
-**State of the project:** end of Phase 4 of 7 (code complete for Phases 1 to 4; Phases 5 to 7 not started).
-**Written:** 29 November 2026. **Package:** `rr-connect-phase4-handover.zip` (this file is at its root).
+**State of the project:** all seven phases are built in code. What remains is verification on a live Supabase project, Cloudflare and real devices, which only the owner can do (section 17 has the details).
+**Written:** 29 November 2026 (Phases 1 to 4). **Updated:** 2 December 2026 (Phases 5 to 7 and the local demo). This file is at the root of the repository.
 
 This document lets a different Claude session (or a human developer) continue the project with no other context.
 It records what is planned, what is done, what is not, what has and has not been verified, and the rules to follow.
@@ -34,8 +34,8 @@ Guide" Claude Doc (its content is now `docs/SETUP.md`). Everything needed is in 
 ```text
 You are taking over development of RR-Connect: a zero-cost, Mentimeter-style audience engagement web app.
 Front end: React + TypeScript + Vite + Tailwind. Back end: Supabase (PostgreSQL, Auth, Realtime, Row Level Security).
-Hosting: Cloudflare Pages Free. Source control: GitHub Free. Phases 1 to 4 of 7 are complete in code. You continue
-from Phase 5.
+Hosting: Cloudflare Pages Free. Source control: GitHub Free. All 7 phases are built in code. You continue
+from live verification: fixing whatever the owner finds when they run it on real Supabase, Cloudflare and phones.
 
 YOUR ROLE: senior full-stack engineer, architect, UI/UX designer and technical lead. You work with a product owner who
 runs everything on their own Supabase, GitHub and Cloudflare accounts, is not a specialist in infrastructure, and relays
@@ -46,13 +46,14 @@ BEFORE WRITING ANY FEATURE CODE, DO THESE IN ORDER
 1. Read HANDOVER.md completely, then README.md, docs/ARCHITECTURE.md and docs/SETUP.md. If the original specification
    was attached, read it as well. If it conflicts with HANDOVER.md, the specification wins unless HANDOVER.md logs a
    deliberate decision (section 4).
-2. Unzip the project, run `npm install`, then run `npm run typecheck`, `npm test` and `npm run build`. If PostgreSQL is
-   available, run `npm run db:test`. Report the real results; do not assume they pass.
+2. Open the project, run `npm install`, then run `npm run typecheck`, `npm test` and `npm run build`. Run
+   `npm run demo:sql-test` (the SQL tests in an in-memory database; installs its own small dependencies the first time). If
+   PostgreSQL is available, also run `npm run db:test`. Report the real results; do not assume they pass.
 3. Ask the owner ONE short message of questions: Have you run the app against your live Supabase project? Which
-   migration files did you apply (1 to 6)? Did anything fail or look wrong? Did you try it on a phone? Fix anything they
-   report before starting Phase 5. Ask specifically whether the presenter screen's realtime dot turned green and whether
+   migration files did you apply (1 to 8)? Did anything fail or look wrong? Did you try it on a phone? Fix anything they
+   report before adding features. Ask specifically whether the presenter screen's realtime dot turned green and whether
    results appeared on the big screen without a delay: Realtime has never been verified on a live project.
-4. State your Phase 5 plan (start from HANDOVER.md section 14) and begin, in small verified steps.
+4. State your plan (start from HANDOVER.md sections 17.5 and 17.6) and begin, in small verified steps.
 
 NON-NEGOTIABLE RULES
 - Zero cost: free and open-source tools only. No paid APIs, databases, auth or charting. No separate server (no Python
@@ -63,9 +64,10 @@ NON-NEGOTIABLE RULES
   functions that check a secret per-participant token (only its SHA-256 hash is stored). Correct quiz answers live in
   slide_secrets and must never reach a participant before the presenter reveals them. Every new function needs an
   explicit GRANT (default execute privileges are revoked on purpose) and must re-check ownership or the token.
-- Migrations are APPEND-ONLY. Assume migrations 1 to 6 are already applied in the owner's Supabase project. Never edit
-  them. Add new numbered files (20260101000007 and up) and tell the owner exactly which file to run.
-- Every new database function or policy gets SQL tests in supabase/tests. Keep `npm run db:test`, `npm test`,
+- Migrations are APPEND-ONLY. Migrations 1 to 6 are frozen. Migrations 7 and 8 are frozen as soon as the owner has applied
+  them (ask). Never edit an applied migration; add new numbered files (20260101000009 and up) and tell the owner exactly
+  which file to run.
+- Every new database function or policy gets SQL tests in supabase/tests. Keep `npm run demo:sql-test`, `npm test`,
   `npm run typecheck` and `npm run build` green at every milestone. Tests that expect an error must assert the specific
   error, not just any error (earlier tests passed for the wrong reason until this was fixed).
 - Test honestly. Never say something is tested unless you ran it and saw it pass. Say plainly what you could not verify
@@ -94,8 +96,8 @@ Code complete; all automated suites green; new behaviour covered by tests; docs 
 for the owner to run on real devices; honest list of what was and was not verified; updated zip delivered.
 
 ENVIRONMENT NOTES (details in HANDOVER.md section 12)
-Your shell may be `sh` (no brace expansion: use `bash -c`). PostgreSQL may need `service postgresql start`. You may not be
-able to run a browser. TypeScript 7, Vite 8, React 19, Tailwind 4, Zod 4 are in use and have breaking differences from
+Your shell may be `sh` (no brace expansion: use `bash -c`). PostgreSQL may need `service postgresql start`; if there is
+none, `npm run demo:sql-test` runs the SQL tests in an in-memory PGlite database. You may not be able to run a browser. TypeScript 7, Vite 8, React 19, Tailwind 4, Zod 4 are in use and have breaking differences from
 older versions.
 ```
 
@@ -127,7 +129,7 @@ Zod 4, React Hook Form, `@dnd-kit` (drag and drop), `lucide-react` (icons), `qrc
 | 2 | Admin interface (dashboard, builder, slide management, activity configuration) | Done in code |
 | 3 | Participant interface (join, session, activity screens, submissions) | Done in code |
 | 4 | Live presentation (Realtime, live results on the display) | Done in code; Realtime never exercised on real Supabase |
-| 5 | Advanced activities (quiz scoring, leaderboard, CSV export; scale, ranking and open-ended results are already built) | Done in code (migration 7); SQL not yet run. See section 17 |
+| 5 | Advanced activities (quiz scoring, leaderboard, CSV export; scale, ranking and open-ended results are already built) | Done in code (migration 7). SQL passes in the in-memory demo database; not yet on real PostgreSQL or Supabase. See section 17 |
 | 6 | Security and testing (audit, functional and load testing) | Code-side items done (migration 8, headers, audit, load-test script, report template); all live testing is the owner's. See section 17 |
 | 7 | Deployment (GitHub, Cloudflare Pages, Supabase production, final docs) | Docs done (`docs/DEPLOYMENT.md`); performing it is the owner's. See section 17 |
 
@@ -181,7 +183,7 @@ passes the token.
 | D3 | Slides are locked while an event for that presentation is not `ended` | Responses reference slides; editing mid-event would corrupt results |
 | D4 | Images by URL only (https) in the MVP | Avoids Storage; Supabase Storage is a later option |
 | D5 | Demo target: one event up to 100 participants | Realtime free limits (200 connections, 100 msg/s) |
-| D6 | Quiz speed bonus `points * (0.5 + 0.5 * time_remaining / time_limit)`; ranking aggregate = Borda count | Defined by the spec's gaps; **not implemented yet** |
+| D6 | Quiz speed bonus `points * (0.5 + 0.5 * time_remaining / time_limit)`; ranking aggregate = Borda count | Defined by the spec's gaps; both implemented (quiz scoring in Phase 5, see D28) |
 | D7 | `check_pin` / `join_event` return `{ok:false, reason}` for expected failures instead of raising | A raised exception rolls back the failure record the rate limiter needs |
 | D8 | Quiz answers live in `slide_secrets`; participants get only public slide fields | Participants can never read the answer early |
 | D9 | Function privileges: global `alter default privileges revoke execute on functions from public` plus schema-level revokes; every function granted explicitly | A schema-scoped revoke cannot remove Postgres's built-in PUBLIC execute default (found by tests) |
@@ -278,12 +280,33 @@ src/
                                 PresenterControls, EventSettingsDialog, slideTheme,
                                 results/ (BarResults, WordCloudView, FeedResults, ScaleRankingResults)
   test/setup.ts                 Testing Library cleanup (vitest globals are off)
-  **/*.test.ts(x)               130 tests in 15 files
+  **/*.test.ts(x)               164 tests in 19 files
+
+  Added in Phases 5 and 6:
+  lib/csv.ts                    CSV building (RFC 4180 quoting, spreadsheet-formula protection) and browser download
+  services/exportService.ts     calls the owner-only export functions and builds the three CSVs
+  components/common/ExportMenu  Export button and list (control bar, dashboard card, event-ended screen)
+  components/participant/QuizResultCard   phone result after Reveal
+  components/presentation/results/Leaderboard   big-screen leaderboard beside a revealed quiz
+
+public/_headers                 Cloudflare Pages security headers and CSP
+.env.example  .gitignore
+.kiro/specs/phases-5-7/         requirements, design and tasks for Phases 5 to 7
+docs/DEPLOYMENT.md              order of work for going live, with checks
+docs/TEST_REPORT.md             what was and was not tested; plan with blanks for the owner
+scripts/load-test.ts            owner-run load test for a live project (needs --confirm)
+
+demo/                           local demo (see demo/README.md)
+  server.mjs                    in-memory database (PGlite) + PostgREST-style API + sign-in and Realtime stand-ins + the built app
+  db.mjs                        builds the in-memory database from the shim and the migrations
+  sql-tests.mjs                 runs supabase/tests/0N_*.sql against it (npm run demo:sql-test)
+  smoke.mjs                     28 checks driving the running demo with the real Supabase client (npm run demo:smoke)
+  build.mjs                     builds the app into demo/dist with the API set to "same-origin"
 ```
 
 Deviations from the spec's suggested structure: `hooks/useEvent.ts`, `useRealtime.ts`, `useParticipants.ts`,
 `useResponses.ts`, `services/responseService.ts`, `quizService.ts` and `contexts/EventContext.tsx` do not exist yet (the
-spec allowed improvements; add them when Phase 4/5 needs them).
+spec allowed improvements; nothing built so far needed them).
 
 ---
 
@@ -299,9 +322,11 @@ spec allowed improvements; add them when Phase 4/5 needs them).
 | `20260101000004_builder_functions.sql` | Slide config validation trigger, `add_slide`, `delete_slide`, `reorder_slides`, `duplicate_slide`, `save_slide`, `duplicate_presentation`; `create_event` replaced (quiz answer check) |
 | `20260101000005_participants.sql` | `blocked_terms`, `join_failures`, helpers, `check_pin`, `join_event`, `get_participant_state`, `submit_response`, `vote_question`, `set_active_slide`, `set_phase`; `set_event_status` replaced; `event_settings` columns changed |
 | `20260101000006_realtime_results.sql` | Broadcast triggers (`broadcast_event_state`, `broadcast_response_hint`), RLS policy on `realtime.messages`, `get_results`, `moderate_response` |
-
-Note for history: migrations 1 to 6 were edited in place several times during development (before any deployment). From
-now on they are frozen.
+| `20260101000007_quiz_scoring_exports.sql` | `submit_response` and `get_participant_state` replaced (quiz scoring; `result` after reveal); `get_my_standing`, `get_leaderboard`, `export_responses`, `export_quiz_scores`, `export_questions`; internal `participant_label`, `visible_scores`, `participant_standing`, `answer_text` |
+| `20260101000008_flood_limits.sql` | `vote_question` replaced with a burst limit (20 votes per 10 s per participant); index on `qa_votes` |
+Note for history: migrations 1 to 6 were edited in place several times during development (before any deployment) and are
+now frozen. Migration 7 was edited once after its first run in the demo database (the leaderboard limit now counts rows, not
+ranks). It has not been applied to a real project, so that edit is safe; from the moment the owner applies 7 and 8 they are frozen too.
 
 ### 6.2 Tables
 
@@ -315,7 +340,7 @@ now on they are frozen.
 | `event_settings` | `allow_names`, `profanity_filter`, `max_participants` (default 200) | In use; edited from the display's settings dialog |
 | `participants` | Token hash, display name, `last_seen_at` | In use |
 | `responses` | `payload` JSONB, `normalized_text`, `status` (visible/hidden/removed), `upvotes`, `is_single` | In use; `removed` set by moderation |
-| `quiz_scores` | Per participant per quiz slide: correct, time, points | **Unused until Phase 5** |
+| `quiz_scores` | Per participant per quiz slide: correct, time, points | In use (written by `submit_response`; read through `visible_scores`) |
 | `qa_votes` | One vote per participant per question | In use |
 | `blocked_terms` | Profanity word list (internal) | In use |
 | `join_failures` | Failed PIN attempts per client (internal, trimmed hourly) | In use |
@@ -340,8 +365,11 @@ presentation (deferrable); payload size limit 2000 bytes; config size limit 2000
 | `vote_question(token, response)` | anon, authenticated | One upvote per participant per question; not your own; only while open |
 | `get_results(event, slide?)` | authenticated | Owner-only aggregates for the active (or given) slide, plus joined/connected counts. Quiz answer only when revealed |
 | `moderate_response(response, status)` | authenticated | Owner-only; word cloud, open-ended and Q&A responses |
+| `get_my_standing(token)` | anon, authenticated | The participant's total points and rank (scores for the slide on screen stay hidden until revealed) |
+| `get_leaderboard(event, limit)` | authenticated | Owner-only top scorers; ties share a rank; `limit` caps rows |
+| `export_responses(event)`, `export_quiz_scores(event)`, `export_questions(event)` | authenticated | Owner-only rows for CSV export |
 | `is_admin`, `owns_presentation`, `owns_event` | authenticated | RLS helpers |
-| internal (no grant) | none | `generate_event_pin`, `validate_slide_config`, `jnum`, `valid_string_list`, `jint`, `clean_text`, `contains_profanity`, `client_key`, `participant_from_token`, `too_many_failures`, `note_join_failure`, `slide_start_phase`, trigger functions (including the two broadcast triggers) |
+| internal (no grant) | none | `generate_event_pin`, `validate_slide_config`, `jnum`, `valid_string_list`, `jint`, `clean_text`, `contains_profanity`, `client_key`, `participant_from_token`, `too_many_failures`, `note_join_failure`, `slide_start_phase`, `participant_label`, `visible_scores`, `participant_standing`, `answer_text`, trigger functions (including the two broadcast triggers) |
 
 **Error codes raised to participants** (mapped in `src/lib/participantErrors.ts`): `session_not_found`, `event_not_live`,
 `slide_closed`, `empty_response`, `too_long`, `not_allowed`, `limit_reached`, `duplicate_response`, `already_submitted`,
@@ -454,7 +482,7 @@ reconnect, no accounts, anonymous sessions with secure policies.
 **Remaining (Phase 3 leftovers):**
 - Verification on real phones (layout, touch targets, QR scanning, iOS/Android keyboards, real networks).
 - Participants cannot change their name after joining (must leave and rejoin).
-- Show correctness and points to phones after reveal (needs Phase 5 scoring).
+- Show correctness and points to phones after reveal: done in Phase 5.
 
 ### Phase 4: Live presentation
 
@@ -488,7 +516,7 @@ avoid broadcasting response history.
 **Remaining (Phase 4 leftovers):**
 - **Verify against real Supabase Realtime and real devices** (section 11, R9). Realtime delivery has never been
   exercised; only the database side and the client logic with a mocked channel.
-- **Leaderboard** display: moved to Phase 5 because it needs scoring.
+- **Leaderboard** display: moved to Phase 5 and built there.
 - Word cloud moderation UI (the database function already supports moderating a word's responses).
 - Visual verification of all result views and the word cloud layout in a real browser.
 - Optional: "hide results until reveal" for non-quiz slides (today only the quiz hides results until reveal).
@@ -503,7 +531,7 @@ aggregation; open-ended feed and moderation; CSV exports (event responses, quiz 
 **Done already:** quiz configuration and answering with server-measured time (`time_ms`); scale, ranking and open-ended
 answering; **display of scale, ranking and open-ended results and moderation (built in Phase 4)**.
 
-**Remaining:** quiz scoring (inside `submit_response`) with speed bonus and `quiz_scores`; revealing correctness and
+**Remaining at Phase 4 (all built in Phase 5):** quiz scoring (inside `submit_response`) with speed bonus and `quiz_scores`; revealing correctness and
 points to phones; leaderboard on the display and the participant's own rank; three CSV exports; optional neutral midpoint;
 SQL, unit and end-to-end tests for all of it. See section 14.
 
@@ -543,10 +571,10 @@ Legend: ✅ done in code · ◐ partly · ❌ not done. "Unverified" always incl
 | List presentations | ✅ | Dashboard |
 | Create, edit, duplicate, delete presentation | ✅ | Delete confirms; duplicate copies slides and answers |
 | Display event status and participant count | ✅ | Cards; refresh every 15 s |
-| Builder: title and description | ◐ | Description set at creation only |
+| Builder: title and description | ✅ | Description is editable under the title |
 | Add, reorder (drag and drop), duplicate, delete slides | ✅ | |
 | Edit content, select slide types, save, preview | ✅ | Autosave; preview shows the presenter screen and a phone view |
-| Word Cloud, Multiple Choice, Multiple Selection, Quiz, Open-ended, Q&A, Scale, Ranking | ✅ | Authoring, phone answering and display results (quiz scoring: ❌) |
+| Word Cloud, Multiple Choice, Multiple Selection, Quiz, Open-ended, Q&A, Scale, Ranking | ✅ | Authoring, phone answering and display results (quiz scoring and leaderboard added in Phase 5) |
 | Heading, Text, Image (URL) | ✅ | |
 | Create event; unique 6-digit PIN; QR | ✅ | |
 | Start, pause, end event | ✅ | |
@@ -556,7 +584,7 @@ Legend: ✅ done in code · ◐ partly · ❌ not done. "Unverified" always incl
 | Live monitoring: connected participants, response counts, activity status, accepting indicator | ✅ | Control bar; realtime indicator |
 | Event settings (names, profanity filter, capacity) | ✅ | Dialog on the display |
 | Moderation | ◐ | Open-ended and Q&A removal; word-cloud moderation UI pending |
-| Export responses, quiz scores, Q&A as CSV | ❌ | Phase 5 |
+| Export responses, quiz scores, Q&A as CSV | ◐ | Built in Phase 5 (control bar, dashboard card, ended screen); unverified live |
 
 ### 9.2 Participant (spec 4B)
 
@@ -570,7 +598,7 @@ Legend: ✅ done in code · ◐ partly · ❌ not done. "Unverified" always incl
 | Event not started / ended messages | ✅ |
 | Reconnect gracefully | ✅ in code (Realtime resync, fallback poll, backoff); unverified live |
 | No accounts; anonymous session ids; secure policies | ✅ (token model) |
-| Show whether a quiz answer was correct after reveal | ❌ (Phase 5) |
+| Show whether a quiz answer was correct after reveal | ◐ built in Phase 5; unverified live |
 
 ### 9.3 Live display (spec 4C)
 
@@ -581,7 +609,7 @@ Legend: ✅ done in code · ◐ partly · ❌ not done. "Unverified" always incl
 | Slide transitions | ✅ |
 | Participant count, response count, PIN, QR, optional QR overlay | ✅ |
 | Presenter-controlled navigation | ✅ |
-| Leaderboard | ❌ (Phase 5, needs scoring) |
+| Leaderboard | ◐ built in Phase 5; unverified live |
 
 ### 9.4 Activities (spec 5)
 
@@ -589,7 +617,7 @@ Legend: ✅ done in code · ◐ partly · ❌ not done. "Unverified" always incl
 |---|---|---|---|---|
 | 5.1 Word cloud | ✅ | ✅ (empty/duplicate/profanity/length/case-insensitive/limits) | ✅ frequency-sized cloud, totals | Moderation UI; visual check |
 | 5.2 Multiple choice | ✅ (single or multi type, description, image URL) | ✅ | ✅ live bars, counts, percentages | |
-| 5.3 Quiz | ✅ | ✅ (server timer) | ◐ timer, count, distribution and correct answer on reveal | Scoring, speed bonus, correctness to phones, leaderboard |
+| 5.3 Quiz | ✅ | ✅ (server timer) | ◐ timer, count, distribution and correct answer on reveal | Built in Phase 5 (scoring, speed bonus, correctness to phones, leaderboard); unverified live |
 | 5.4 Q&A | ✅ | ✅ | ✅ feed by upvotes, remove | |
 | 5.5 Open-ended | ✅ | ✅ | ✅ feed with time-ordered cards, names if enabled, remove | |
 | 5.6 Scale | ✅ | ✅ | ✅ distribution, average, count | Optional neutral midpoint |
@@ -626,7 +654,7 @@ migrations versioned in `supabase/migrations`. ✅
 | Participant session validation | ✅ |
 | Input sanitisation, response length limits | ✅ |
 | Rate limiting or abuse controls | ◐ (PIN guesses, per-participant burst, capacity; none yet on vote/join flooding beyond capacity) |
-| Quiz score validation | ❌ (scoring not built) |
+| Quiz score validation | ◐ server-side scoring built in Phase 5 (migration 7); passes in the demo database, not yet on real Postgres |
 | Duplicate vote prevention | ✅ |
 | Safe error handling | ✅ |
 | Protection against unauthorised event modification | ✅ (tested) |
@@ -644,21 +672,21 @@ migrations versioned in `supabase/migrations`. ✅
 
 | # | Deliverable | Status |
 |---|---|---|
-| 1 | Complete React source | ◐ (Phases 1 to 4) |
+| 1 | Complete React source | ✅ Phases 1 to 7 in code |
 | 2 | Schema and migrations | ✅ for current scope |
 | 3 | RLS policies | ✅ |
 | 4 | Real-time implementation | ✅ in code, unverified live |
 | 5 | Admin dashboard | ✅ |
 | 6 | Participant interface | ✅ |
-| 7 | Live presentation display | ◐ (leaderboard pending) |
-| 8 | All activity types | ◐ (quiz scoring pending) |
-| 9 | CSV export | ❌ |
+| 7 | Live presentation display | ✅ in code, unverified visually |
+| 8 | All activity types | ✅ in code |
+| 9 | CSV export | ◐ built, unverified live |
 | 10 | README | ✅ (maintain) |
 | 11 | Environment template | ✅ |
-| 12 | Deployment instructions | ✅ written, not executed |
-| 13 | Testing report | ❌ |
-| 14 | Known limitations | ◐ (section 11) |
-| 15 | Future enhancement recommendations | ❌ (seeds in 11.4) |
+| 12 | Deployment instructions | ✅ `docs/DEPLOYMENT.md` and `docs/SETUP.md`; not executed |
+| 13 | Testing report | ◐ `docs/TEST_REPORT.md` template; results blank until run |
+| 14 | Known limitations | ✅ README "Known limitations" and section 11 |
+| 15 | Future enhancement recommendations | ✅ README "Future enhancements" |
 
 ---
 
@@ -670,8 +698,10 @@ migrations versioned in `supabase/migrations`. ✅
 |---|---|---|
 | `npm run typecheck` | TypeScript | clean |
 | `npm run build` | Production build (main bundle about 309 kB, 95 kB gzipped; the display chunk with framer-motion and the word cloud is about 67 kB gzipped; builder, dashboard and participant screens are separate chunks) | succeeds |
-| `npm test` | Vitest: slide validation, builder hook, editors, participant session, participant polling and Realtime behaviour, every participant panel, join flow, Realtime wrapper, live-event hook (throttling, fallback intervals), result views, live slide, settings dialog, presenter controls, phone preview | 130 tests, 15 files |
-| `npm run db:test` | SQL: 01 access control and constraints; 02 builder functions and validation; 03 participant flow; 04 results, moderation, Realtime triggers and channel policy, event settings; parity of client and database validators | all pass |
+| `npm test` | Vitest: slide validation, builder hook, editors, participant session, participant polling and Realtime behaviour, every participant panel, join flow, Realtime wrapper, live-event hook (throttling, fallback intervals, leaderboard fetch), result views, live slide and leaderboard, settings dialog, presenter controls, phone preview, CSV building and formula protection, export service and menu, quiz result card | 164 tests, 19 files |
+| `npm run db:test` | SQL against real PostgreSQL: 01 access control and constraints; 02 builder functions and validation; 03 participant flow; 04 results, moderation, Realtime triggers and channel policy, event settings; 05 quiz scoring, reveal gating, leaderboard, exports; 06 vote flood limit; parity of client and database validators | 01 to 04 and parity passed at Phase 4; 05 and 06 not yet run on real PostgreSQL |
+| `npm run demo:sql-test` | The same SQL files 01 to 06 against an in-memory PGlite database (no server, no installation of PostgreSQL) | all 6 pass (2 December 2026); 01 to 04 match the real-PostgreSQL results, which supports PGlite as a stand-in |
+| `npm run demo:smoke` | 28 checks through the real Supabase client against the running local demo: sign-in, dashboard queries, launch, join, votes, quiz scoring and reveal gating, leaderboard, export, settings, Realtime broadcast | 28 pass. The demo's API, sign-in and Realtime are stand-ins, so this tests the app and the SQL, not Supabase |
 | `npm run e2e` | 25 checks of the participant and presenter flow through a real PostgREST 16.6, using the app's own service code | 25 checks |
 
 **Mutation checks** (deliberately break behaviour, confirm a test fails): Phase 3: five (countdown clock offset,
@@ -690,8 +720,7 @@ Supabase stand-in, so behaviour that depends on Supabase-specific configuration 
 
 ### 10.3 Manual test plan status (the spec's 20 scenarios)
 
-Ready to run now: 1 to 11, 14 to 17, 19, and 18 (including Realtime recovery). Blocked until built: 12 and 13 (Phase 5:
-scoring and leaderboard) and 20 (Phase 5: export). Extra Phase 4 checks: moderation, event settings, phone preview,
+All 20 scenarios are now built (12, 13 and 20 arrived in Phase 5). Extra Phase 4 checks: moderation, event settings, phone preview,
 Realtime indicator and fallback. The table is in `docs/SETUP.md` section 8b. **Nobody has executed this plan yet.**
 
 ---
@@ -717,13 +746,12 @@ Realtime indicator and fallback. The table is in `docs/SETUP.md` section 8b. **N
 
 ### 11.2 Known functional gaps
 
-- Quiz scoring, leaderboard, reveal to phones and CSV exports (Phase 5).
 - No "hide results until reveal" for non-quiz slides.
-- Word-cloud moderation UI; the description cannot be edited after creation; no neutral midpoint on scales.
+- Word-cloud moderation UI; no neutral midpoint on scales (both deferred in Phase 5; the description is now editable).
 - Participants cannot rename themselves. No "kick participant".
-- `quiz_scores` and `events.show_qr` are unused.
+- `events.show_qr` is unused.
 - The display shows at most 10 open-ended answers and 6 Q&A questions at a time, and the 80 most frequent words.
-- No view of past events or their data after ending (data stays in the database; export is Phase 5).
+- No view of past events after ending. The dashboard keeps an export button for the latest ended event per presentation; older data stays in the database.
 - The display requires the presenter's login (D2); a read-only shareable display link is undecided.
 - Admin role has no dedicated UI; promote via SQL (see `docs/SETUP.md`).
 - Profanity filter is basic and English-only; does not catch disguised spellings.
@@ -863,9 +891,12 @@ deployment guide, known limitations, future enhancements.
 |---|---|
 | `npm install` | Install dependencies |
 | `npm run dev` / `npm run dev -- --host` | Run locally / expose on the local network for phones |
-| `npm test` | 130 unit, hook and component tests |
+| `npm test` | 164 unit, hook and component tests |
 | `npm run typecheck` / `npm run build` | Type check / production build |
 | `npm run db:test` | SQL tests (needs local PostgreSQL) |
+| `npm run demo` | Local demo: in-memory database, sample deck, sign-in `demo@rrconnect.test` / `DemoPass123`, at `http://localhost:8787` |
+| `npm run demo:sql-test` | SQL tests 01 to 06 in an in-memory database (no PostgreSQL needed) |
+| `npm run demo:smoke` | 28 checks against a running demo (restart the demo afterwards) |
 | `POSTGREST=/path/to/postgrest npm run e2e` | 25 end-to-end checks through PostgREST (run `npm run db:test` first) |
 
 ---
@@ -876,7 +907,8 @@ Spec: `.kiro/specs/phases-5-7/` (requirements, design, tasks). Read this section
 written before this work and are only patched where they were plainly out of date.
 
 **Environment limit that shaped the work:** the machine used had Node and npm but no PostgreSQL, Docker or Supabase CLI,
-and no Supabase, Cloudflare or phone access. So SQL was written but **never executed**, and every live step is the owner's.
+and no Supabase, Cloudflare or phone access. The SQL was first written without being executed. It was then run for the first
+time in an in-memory PGlite database (section 17.7), which found and fixed one bug. Every live step is still the owner's.
 
 ### 17.1 Verified in this work
 
@@ -887,8 +919,10 @@ and no Supabase, Cloudflare or phone access. So SQL was written but **never exec
 | `npm run build` | Pass |
 | `npm audit` | 0 vulnerabilities |
 | `scripts/load-test.ts` | Compiles (`tsc --noEmit`); exits with code 1 without `--confirm` |
+| `npm run demo:sql-test` | Pass: SQL tests 01 to 06 against an in-memory PGlite database |
+| `npm run demo:smoke` | Pass: 28 checks through the real Supabase client against the running demo |
 
-### 17.2 Run only in the local demo, or not run at all
+### 17.2 Run only in the local demo, or not run at all (still unproven on real PostgreSQL and Supabase)
 
 - Migrations 7 and 8 and SQL tests 05 and 06 **now pass in the in-memory demo database** (`npm run demo:sql-test`, PGlite). That run found and fixed a leaderboard limit bug. They have still not run on real PostgreSQL or Supabase.
 - `supabase/tests/05` and `06` are also picked up by `run.sh` (`[0-9][1-9]_*.sql` glob) for real PostgreSQL
@@ -928,6 +962,8 @@ to `docs/SETUP.md`; still in git history).
 | D32 | No per-address limit on successful joins | A venue puts every phone behind one address (risk R1); the event capacity setting bounds joins |
 | D33 | Vote burst limit 20 per 10 s per participant | Votes had no limit; this is far above honest use |
 | D34 | `ExportMenu` is a disclosure of plain buttons, not `role="menu"` | A menu role promises arrow-key navigation that was not built |
+| D36 | The local demo uses PGlite (in-memory Postgres in the Node process) behind a small PostgREST-style API, with stand-ins for sign-in and Realtime | The owner asked for a local demo with an in-memory database and no connection to any local database server; PGlite reproduced SQL tests 01 to 04 exactly |
+| D37 | `get_leaderboard(limit)` caps rows, not ranks | With ties, a rank cap returned more rows than asked for (found by test 05) |
 | D35 | `recharts` left installed | The original specification lists a chart library in the required stack; removing it is the owner's call (D23 explains why it is unused) |
 
 ### 17.5 Deferred (optional items)
@@ -944,3 +980,32 @@ Follow `docs/DEPLOYMENT.md`: create the Supabase project, apply all eight migrat
 advisor, deploy to Cloudflare Pages, confirm there are no CSP errors in the browser console, run the 20 scenarios on real phones,
 run the load test at 50 then 100 participants, and fill in `docs/TEST_REPORT.md` with measured results only. Risks R1 to R12 in
 section 11.1 are all still open.
+
+### 17.7 The local demo (added 2 December 2026)
+
+`npm run demo` starts the whole product on one address (default `http://localhost:8787`) with an **in-memory database**. Details
+and limits are in `demo/README.md`; the short version:
+
+- **Database:** PGlite (Postgres compiled to WebAssembly) inside the Node process, loaded from `supabase/tests/00_supabase_shim.sql`
+  plus every migration. No server, no port, no connection to any other database. Everything is lost on exit.
+- **API:** `demo/server.mjs` implements the part of PostgREST this app uses (RPC calls; table select, insert, update and delete with
+  filters, ordering, limits and embedded counts) and runs every request as `anon` or `authenticated` with the JWT claims, so row
+  security and function grants are the real ones.
+- **Stand-ins:** email and password sign-in (in memory, tokens signed with a random per-run secret) and a Realtime server that
+  forwards what the database triggers write to `realtime.messages` over a Phoenix-protocol WebSocket. Private-channel authorization
+  is not enforced. None of this is Supabase, so it does not test Supabase's gateway, Auth, Realtime limits or any load.
+- **App change:** `src/lib/supabase.ts` treats `VITE_SUPABASE_URL=same-origin` as "the address this page came from". The demo build
+  (`demo/build.mjs`) uses that so phones on the same network work. Real deployments use their own https URL and are unchanged.
+- **Sample data:** one account (`demo@rrconnect.test` / `DemoPass123`) and one deck, "RR-Connect product demo", with every activity
+  type and two quizzes.
+- **What it found:** running the SQL tests there was the first execution of migrations 7 and 8, tests 05 and 06 and the leaderboard
+  code. It exposed the leaderboard limit bug (D37) and two test bugs.
+- **Not covered:** the browser rendering. Nobody has looked at the pages yet; the owner is doing that against the demo.
+
+### 17.8 Gotchas learned while writing the docs (Windows, PowerShell 5.1)
+
+- `Get-Content` and `Set-Content` without an encoding use the legacy code page: they round-trip bytes safely, but a replacement
+  string containing emoji will not match. Use `[IO.File]::ReadAllText` and `WriteAllText` with a UTF-8 encoding that has no BOM.
+- `Set-Content -Encoding UTF8` in Windows PowerShell 5.1 writes a BOM. Avoid it.
+- Single-quoted PowerShell strings do not expand the escape for a newline. A literal backtick followed by `n` ended up in two docs
+  once and was fixed by hand; look for it after scripted edits.

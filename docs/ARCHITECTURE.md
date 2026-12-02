@@ -68,7 +68,7 @@ participants sits at the message limit: load test before promising it.
   limit runs out. One score per participant per slide.
 - Reveal gating: phones receive `result` (correct, points, correct option, total, rank) only when the phase is `revealed`.
   `visible_scores` hides the current slide's scores until then, so a rank cannot leak correctness early.
-- Leaderboard: `get_leaderboard` (owner only), fetched by the display only for a revealed quiz slide. No Realtime channel of its
+- Leaderboard: `get_leaderboard(event, limit)` (owner only; `limit` caps rows, and tied players share a rank), fetched by the display only for a revealed quiz slide. No Realtime channel of its
   own. Phones get their own rank inside `get_participant_state`; `get_my_standing(token)` returns the same standing.
 - Export: owner-only functions return rows; the browser builds the CSV (`src/lib/csv.ts`), neutralising cells that start with
   `=`, `+`, `-`, `@`, tab or CR.
@@ -76,3 +76,16 @@ participants sits at the message limit: load test before promising it.
   by event capacity, not by address, because a venue shares one address.
 - Headers: `public/_headers` (Cloudflare Pages) sets a CSP that allows only the app, HTTPS images, and Supabase over HTTPS and
   WSS.
+
+## Local demo
+`npm run demo` runs everything on one address with no external services (see `demo/README.md`):
+
+    browser / phone ---> demo/server.mjs ---> PGlite (in-memory Postgres, same process)
+                          |  /rest/v1       PostgREST-style API; each request runs as anon or authenticated with the JWT claims
+                          |  /auth/v1       email and password sign-in stand-in (in memory)
+                          |  /realtime/v1   WebSocket stand-in; forwards rows the triggers write to realtime.messages
+                          |  everything else  the built app (demo/dist)
+
+The database is the real migrations, so access rules, scoring and limits are the real ones. The API, sign-in and Realtime are
+written for the demo and are not Supabase. `src/lib/supabase.ts` accepts `VITE_SUPABASE_URL=same-origin` so the app talks to the
+address it was loaded from.

@@ -6,7 +6,7 @@ free-tier limits) is in `docs/SETUP.md`; this file is the order of work and what
 Nothing here has been performed by the developer: it needs your Supabase, GitHub and Cloudflare accounts. Record outcomes in
 `docs/TEST_REPORT.md`.
 
-## Before you start
+## Optional: see it working first
 
 - `npm install`, `npm run typecheck`, `npm test` and `npm run build` all pass on your machine.
 - You have a Supabase account (free plan), a GitHub account and a Cloudflare account.

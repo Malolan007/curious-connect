@@ -1,7 +1,7 @@
 # Design: RR-Connect Phases 5 to 7
 
 ## Verification limits in this environment
-No local PostgreSQL, Docker or Supabase CLI. SQL is written to match existing migration style and reviewed by reading. SQL tests (`npm run db:test`) and e2e cannot be run here and will be marked unverified. Frontend code is verified by `npm run typecheck`, `npm test` and `npm run build`.
+No local PostgreSQL, Docker or Supabase CLI. The SQL was first written and reviewed by reading, then run in an in-memory PGlite database (`npm run demo:sql-test`), which passes all six test files. `npm run db:test` on real PostgreSQL and the PostgREST e2e remain unrun. Frontend code is verified by `npm run typecheck`, `npm test` and `npm run build`.
 
 ## Phase 5 database (`20260101000007_quiz_scoring_exports.sql`)
 
@@ -9,7 +9,7 @@ Before writing, read migrations 05 and 06 to match `submit_response`, `get_parti
 
 - **Scoring** inside `submit_response`: after the response row is stored for a `quiz` slide, compute correctness from `slide_secrets`, elapsed from the already-recorded `time_ms`, points per the formula, then `insert into quiz_scores ... on conflict (slide_id, participant_id) do nothing`. Same transaction.
 - **`get_participant_state`**: add `result` only when `events.phase = 'revealed'` and the active slide is a quiz. Contains `correct`, `points`, `correct_index`, `total_points`, `rank`.
-- **`get_leaderboard(p_event, p_limit)`**: owner only (`owns_event`). Rank via `dense_rank()` over total points descending. Name is the participant name or `'Anonymous ' || short_number`.
+- **`get_leaderboard(p_event, p_limit)`**: owner only (`owns_event`). Rank via `rank()` (ties share a rank, 1,2,2,4); `limit` caps rows via `row_number()`. Name is the participant name or `'Anonymous ' || short_number`.
 - **`get_my_standing(p_token)`**: anon and authenticated. Returns own rank and points.
 - **Exports**: `export_responses(p_event)`, `export_quiz_scores(p_event)`, `export_questions(p_event)`. Owner only, return rows as JSON arrays. CSV formatting is done client side so escaping lives in one tested place.
 - Grants: revoke from public, grant explicitly (decision D9).
@@ -41,5 +41,5 @@ Before writing, read migrations 05 and 06 to match `submit_response`, `get_parti
 - Parity script extended for `midpoint_label`.
 
 ## Risks
-- SQL cannot be executed here, so migration 7 and 8 carry real risk. Mitigation: small functions, copy proven patterns, flag as unverified, give the owner exact commands to run.
+- Migrations 7 and 8 have run only in PGlite (in-memory Postgres), so differences on real PostgreSQL or Supabase remain a risk. Mitigation: small functions, proven patterns, `npm run demo:sql-test` plus the owner running `npm run db:test` and the checks in `docs/DEPLOYMENT.md`.
 - Redefining `submit_response` and `get_participant_state` touches hot paths; keep diffs minimal.

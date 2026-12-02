@@ -34,6 +34,6 @@ the application logic. Do not expose it to the internet: it has no real security
 
 | Command | What it does |
 |---|---|
-| `npm run demo:sql-test` | Runs `supabase/tests/01` to `06` against a fresh in-memory database |
+| `npm run demo:sql-test` | Installs the demo packages if needed, then runs `supabase/tests/01` to `06` against a fresh in-memory database (no PostgreSQL needed) |
 | `npm run demo:smoke` | With the demo running, drives it with the real Supabase client: sign in, launch, join, vote, quiz scoring, leaderboard, export, Realtime. It creates an event and a second account, so restart the demo afterwards for a clean start |
 | `PORT=9000 npm run demo` | Use another port (PowerShell: `$env:PORT=9000; npm run demo`) |

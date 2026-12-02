@@ -20,16 +20,16 @@ screen at `/present/:eventId`.
 | Moderation (open-ended answers and Q&A), event settings | Done in code |
 | Quiz scoring on the server, correctness and rank on phones after reveal, leaderboard on the display | Done (migration 7). SQL tests pass in the in-memory demo database; not yet on real PostgreSQL or Supabase |
 | CSV export of responses, quiz scores and Q&A (dashboard, control bar, event-ended screen) with spreadsheet-formula protection | Done in code; CSV logic unit tested |
-| Vote flooding limit, security headers (`public/_headers`), dependency audit, load-test script, test report template | Done in code (migration 8; SQL **not yet run**) |
+| Vote flooding limit, security headers (`public/_headers`), dependency audit, load-test script, test report template | Done in code. Migration 8 and its test pass in the in-memory demo database; not yet on real PostgreSQL |
 | Deployment guide and final docs | Written (`docs/DEPLOYMENT.md`) |
 | **Anything run against a live Supabase project, on Cloudflare, in a real browser, or on a real phone** | **Not verified** |
 | **Local demo** (`npm run demo`) | Runs the real migrations in an in-memory database with stand-ins for sign-in and Realtime. See `demo/README.md` |
 | **Load test; PostgREST e2e** | **Not run** |
 
-Verified: TypeScript typecheck, 164 unit, hook and component tests (19 files), production build, `npm audit` (0 vulnerabilities), and
+Verified (2 December 2026): TypeScript typecheck, 164 unit, hook and component tests (19 files), production build, `npm audit` (0 vulnerabilities), SQL tests 01 to 06 in an in-memory PGlite database (`npm run demo:sql-test`), 28 smoke checks through the real Supabase client against the local demo (`npm run demo:smoke`), and
 that `scripts/load-test.ts` compiles and refuses to run without `--confirm`. Verified earlier (Phase 4, previous developer): SQL tests 01 to 04,
 a client and database validator parity check and 25 end-to-end checks through PostgREST.
-Not verified: visual appearance, drag and drop, behaviour on real phones, **Supabase Realtime delivery**, Supabase's own gateway,
+Not verified: the pages as rendered in a browser (the owner is reviewing them in the demo), drag and drop, behaviour on real phones, **Supabase Realtime delivery**, Supabase's own gateway,
 Cloudflare, anything under load. `docs/TEST_REPORT.md` lists exactly what was and was not run.
 
 ## Known limitations

@@ -7,7 +7,7 @@ Status words: **Pass** (run, passed) · **Fail** (run, failed) · **Not run** ·
 
 ## 1. Automated checks
 
-Run on 2 December 2026 on a Windows development machine (Node 26.12.1) without PostgreSQL, Docker or a Supabase project.
+Run on 2 December 2026 on a Windows development machine (Node 26.12.1) without PostgreSQL, Docker or a Supabase project. The SQL ran in an in-memory PGlite database (a WebAssembly build of Postgres); that is a good stand-in but is not real PostgreSQL 16 or Supabase.
 
 | Check | Command | Result | Notes |
 |---|---|---|---|
@@ -23,7 +23,7 @@ Run on 2 December 2026 on a Windows development machine (Node 26.12.1) without P
 | Smoke test through the real Supabase client against the local demo server (28 checks: sign-in, dashboard queries, launch, join, votes, quiz scoring, reveal gating, leaderboard, export, settings, Realtime broadcast) | `npm run demo:smoke` | **Pass** | The demo API and sign-in are stand-ins written for this repo, so this tests the app and the SQL, not Supabase |
 | Load test | `node scripts/load-test.ts --confirm` | **Not run** | Needs your live project. The script only checks it refuses to start without `--confirm` |
 
-Not covered by anything automated: real browsers, visual design, drag and drop, real phones, QR scanning, **Supabase Realtime
+Not covered by anything automated: the pages as rendered in a browser (the owner reviewed the local demo by hand; record what they found here), real browsers, visual design, drag and drop, real phones, QR scanning, **Supabase Realtime
 delivery**, Supabase's gateway and Auth, Cloudflare.
 
 ## 2. The 20 scenarios

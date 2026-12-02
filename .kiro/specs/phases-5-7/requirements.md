@@ -25,7 +25,7 @@ As a presenter, I want quiz answers scored on the server so that results cannot 
 - The phone SHALL show correct or incorrect, points earned and running total.
 
 ### R5.3 Leaderboard
-- The owner SHALL be able to fetch `get_leaderboard(event, limit)` returning rank, display name, total points. Ties SHALL share a rank.
+- The owner SHALL be able to fetch `get_leaderboard(event, limit)` returning rank, display name, total points. Ties SHALL share a rank, and `limit` SHALL cap the number of rows returned.
 - Anonymous participants SHALL appear as "Anonymous" plus a short stable number.
 - The live display SHALL show a leaderboard for a quiz slide once revealed, refreshed on state broadcasts.
 - A participant SHALL be able to see their own rank and points via a token-based function.
