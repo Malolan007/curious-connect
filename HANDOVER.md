@@ -127,9 +127,9 @@ Zod 4, React Hook Form, `@dnd-kit` (drag and drop), `lucide-react` (icons), `qrc
 | 2 | Admin interface (dashboard, builder, slide management, activity configuration) | Done in code |
 | 3 | Participant interface (join, session, activity screens, submissions) | Done in code |
 | 4 | Live presentation (Realtime, live results on the display) | Done in code; Realtime never exercised on real Supabase |
-| 5 | Advanced activities (quiz scoring, leaderboard, CSV export; scale, ranking and open-ended results are already built) | Not started |
-| 6 | Security and testing (audit, functional and load testing) | Not started |
-| 7 | Deployment (GitHub, Cloudflare Pages, Supabase production, final docs) | Not started |
+| 5 | Advanced activities (quiz scoring, leaderboard, CSV export; scale, ranking and open-ended results are already built) | Done in code (migration 7); SQL not yet run. See section 17 |
+| 6 | Security and testing (audit, functional and load testing) | Code-side items done (migration 8, headers, audit, load-test script, report template); all live testing is the owner's. See section 17 |
+| 7 | Deployment (GitHub, Cloudflare Pages, Supabase production, final docs) | Docs done (`docs/DEPLOYMENT.md`); performing it is the owner's. See section 17 |
 
 "Done in code" means built and covered by local automated tests. It does **not** mean the owner has run it in a browser
 or on a phone. See section 10.
@@ -495,7 +495,7 @@ avoid broadcasting response history.
 - Optional: the spec's `useRealtime` / `useResponses` hook names (the logic lives in `lib/realtime.ts`,
   `useLiveEvent`, `useParticipantState`).
 
-### Phase 5: Advanced activities (NEXT)
+### Phase 5: Advanced activities (built in code; see section 17)
 
 **Planned (spec 5.3, 5.5, 5.6, 5.7, 4A.6):** quiz scoring and leaderboard; scale distribution and average; ranking
 aggregation; open-ended feed and moderation; CSV exports (event responses, quiz scores, Q&A).
@@ -794,7 +794,7 @@ results.
 
 ## 14. Detailed plan for the next phases
 
-### 14.1 Phase 5: Advanced activities (NEXT)
+### 14.1 Phase 5: Advanced activities (BUILT, see section 17; kept for the original plan)
 
 Start with migration `20260101000007_quiz_scoring_exports.sql`. Do not edit migrations 1 to 6.
 
@@ -867,3 +867,80 @@ deployment guide, known limitations, future enhancements.
 | `npm run typecheck` / `npm run build` | Type check / production build |
 | `npm run db:test` | SQL tests (needs local PostgreSQL) |
 | `POSTGREST=/path/to/postgrest npm run e2e` | 25 end-to-end checks through PostgREST (run `npm run db:test` first) |
+
+---
+
+## 17. Phases 5 to 7: what was delivered (2 December 2026)
+
+Spec: `.kiro/specs/phases-5-7/` (requirements, design, tasks). Read this section first; sections 8, 9 and 14 above were
+written before this work and are only patched where they were plainly out of date.
+
+**Environment limit that shaped the work:** the machine used had Node and npm but no PostgreSQL, Docker or Supabase CLI,
+and no Supabase, Cloudflare or phone access. So SQL was written but **never executed**, and every live step is the owner's.
+
+### 17.1 Verified in this work
+
+| Check | Result |
+|---|---|
+| `npm run typecheck` | Pass |
+| `npm test` | Pass, 19 files, 164 tests (130 before) |
+| `npm run build` | Pass |
+| `npm audit` | 0 vulnerabilities |
+| `scripts/load-test.ts` | Compiles (`tsc --noEmit`); exits with code 1 without `--confirm` |
+
+### 17.2 Written but NOT run (treat as unproven)
+
+- `supabase/migrations/20260101000007_quiz_scoring_exports.sql` and `20260101000008_flood_limits.sql`
+- `supabase/tests/05_scoring_exports.sql`, `06_flood_limits.sql` (picked up by `run.sh`'s `[0-9][1-9]_*.sql` glob)
+- The quiz and export additions to `scripts/e2e-postgrest.ts` and the quiz seed in `supabase/tests/e2e.sh`
+- `scripts/load-test.ts` against a real project
+- `public/_headers` on Cloudflare
+
+First action for the next developer with PostgreSQL: `npm run db:test`, fix whatever it reports (small mistakes in migration 7
+or in test 05 are likely), then `POSTGREST=... npm run e2e`. Do not edit migrations that have already been applied to a live
+project; if one has been, fix forward in a new file.
+
+### 17.3 What was built
+
+**Migration 7.** `submit_response` and `get_participant_state` are redefined with `create or replace` (same signatures and grants).
+New: `get_my_standing(token)`, `get_leaderboard(event, limit)`, `export_responses`, `export_quiz_scores`, `export_questions`, and
+internal helpers `participant_label`, `visible_scores`, `participant_standing`, `answer_text`.
+
+**Migration 8.** `vote_question` redefined with a burst limit (20 votes per 10 s per participant) and an index.
+
+**Frontend.** `src/lib/csv.ts` (RFC 4180 quoting, formula protection, BOM download); `src/services/exportService.ts`;
+`ExportMenu` (control bar, dashboard card, ended screen); `QuizResultCard` (phone); `results/Leaderboard.tsx` (display);
+`useLiveEvent` fetches the leaderboard only when a quiz slide is revealed; the presentation description is editable in the
+builder; the dashboard card keeps an export button for the presentation's latest ended event.
+
+**Config and docs.** `.gitignore`, `.env.example`, `public/_headers`, `docs/DEPLOYMENT.md`, `docs/TEST_REPORT.md`, README
+status, known limitations and future enhancements, `docs/SETUP.md` updated. The duplicate root `SETUP.md` was deleted (identical
+to `docs/SETUP.md`; still in git history).
+
+### 17.4 Decisions added
+
+| # | Decision | Reason |
+|---|---|---|
+| D28 | Quiz points: wrong answer 0; correct with speed bonus off = `points`; on = `floor(points * (0.5 + 0.5 * remaining / time_limit))`, `remaining = max(0, limit - elapsed)` using the stored server-measured `time_ms` | Matches D6 and section 14.1; the grace period can only reduce to the 50 percent floor |
+| D29 | `visible_scores` hides scores for the slide currently on screen until its phase is `revealed`, for the leaderboard, standings and phone state alike | A rank or total changing before Reveal would leak whether an answer was right |
+| D30 | Participants without a name appear as `Anonymous #` plus four hex characters from the participant id | Stable within an event, not reversible to a person |
+| D31 | Export functions return JSON rows; CSV is built in the browser (`src/lib/csv.ts`) | Escaping and formula protection live in one tested place |
+| D32 | No per-address limit on successful joins | A venue puts every phone behind one address (risk R1); the event capacity setting bounds joins |
+| D33 | Vote burst limit 20 per 10 s per participant | Votes had no limit; this is far above honest use |
+| D34 | `ExportMenu` is a disclosure of plain buttons, not `role="menu"` | A menu role promises arrow-key navigation that was not built |
+| D35 | `recharts` left installed | The original specification lists a chart library in the required stack; removing it is the owner's call (D23 explains why it is unused) |
+
+### 17.5 Deferred (optional items)
+
+- Scale neutral midpoint (spec 5.6): needs matching changes in the Zod schema, `validate_slide_config`, the parity script and the
+  editor, and could not be tested without a database.
+- Word-cloud moderation screen: the database function already supports it.
+- Past-event history screen: only the latest ended event per presentation is reachable from the dashboard.
+- Vote spam through `get_participant_state` is not limited; measure in the load test first.
+
+### 17.6 Owner actions still required (Phases 6 and 7)
+
+Follow `docs/DEPLOYMENT.md`: create the Supabase project, apply all eight migrations, run the R2 privilege checks and the security
+advisor, deploy to Cloudflare Pages, confirm there are no CSP errors in the browser console, run the 20 scenarios on real phones,
+run the load test at 50 then 100 participants, and fill in `docs/TEST_REPORT.md` with measured results only. Risks R1 to R12 in
+section 11.1 are all still open.

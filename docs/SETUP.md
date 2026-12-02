@@ -1,7 +1,7 @@
 # RR-Connect: How to Set Up and Test
 
 From a brand-new Supabase account to a public URL your audience can use, plus how to test it.
-Written for the **Phase 4** build (29 November 2026). If the code has moved on, `HANDOVER.md` has the current status.
+Written for the **Phase 7** build (2 December 2026). If the code has moved on, `HANDOVER.md` has the current status.
 
 Everything here is free. Allow 60 to 90 minutes the first time. You do not need to be a developer, but you will
 copy and paste text and run a few commands.
@@ -22,7 +22,8 @@ preview), launch an event, and run it from the presentation screen: start, next 
 pause, end, event settings, and moderation. Participants join by PIN or QR code on their phones and answer every
 question type. The big screen shows **live results** (bars, word cloud, answer and question feeds, rating distribution,
 ranking) that update through Supabase Realtime, with a fallback to refreshing every few seconds.
-**Not built yet**: quiz scoring and the leaderboard, showing quiz correctness on phones, and CSV export (Phase 5).
+Quiz answers are scored on the server, phones show correct or incorrect, points and rank after you press Reveal, and the big screen shows a leaderboard. Responses, quiz scores and Q&A questions can be downloaded as CSV files.
+**Nothing has been run against a live Supabase project yet**, and migrations 7 and 8 have not been executed anywhere. Section 3 tells you what to do if one fails.
 **Realtime has been tested only against stand-ins**; sections 3, 7 and 8 tell you how to check it on your project.
 
 ---
@@ -51,7 +52,7 @@ Dashboard menu names change from time to time. If a label below differs slightly
 
 ## 3. Load the database
 
-The database is defined by **six SQL files** in `supabase/migrations`. Run them **in order**, once each.
+The database is defined by **eight SQL files** in `supabase/migrations`. Run them **in order**, once each.
 
 1. In Supabase open **SQL Editor**, click **New query**.
 2. Open `supabase/migrations/20260101000001_schema.sql` on your computer, select all, copy.
@@ -63,6 +64,8 @@ The database is defined by **six SQL files** in `supabase/migrations`. Run them 
    3. `20260101000004_builder_functions.sql`
    4. `20260101000005_participants.sql`
    5. `20260101000006_realtime_results.sql`
+   6. `20260101000007_quiz_scoring_exports.sql`
+   7. `20260101000008_flood_limits.sql`
 
 **If a file fails, stop.** Do not run later files. Note the exact error. To start over cleanly, delete the project
 (Project Settings, General, Delete project) and create a fresh one.
@@ -70,7 +73,7 @@ The database is defined by **six SQL files** in `supabase/migrations`. Run them 
 **Never edit a migration file that has already been run on a Supabase project.** Changes go in a new, higher-numbered
 file (see `HANDOVER.md`).
 
-**If you already ran files 1 to 5** from an earlier version of this guide, run only file 6.
+**If you already ran files 1 to 6** from an earlier version of this guide, run only files 7 and 8.
 
 **Check it worked**: open **Table Editor**. You should see 12 tables: `profiles`, `presentations`, `slides`,
 `slide_secrets`, `events`, `event_settings`, `participants`, `responses`, `quiz_scores`, `qa_votes`, `blocked_terms`,
@@ -179,6 +182,25 @@ cannot reach `localhost`.
 7. Turn the phone's Wi-Fi off and on. It should show "Reconnecting", then catch up by itself.
 8. In the builder, open **Preview**, then **Phone**, to see what participants will see (it cannot be used).
 
+### Try quiz scoring, the leaderboard and export
+
+1. Use two phones with different names. On a quiz slide, answer correctly on one and incorrectly on the other. While the
+   question is open, neither phone shows whether it was right.
+2. Press **Reveal**. The screen shows the correct answer and a **Leaderboard** beside it. Each phone shows Correct or Not
+   quite, the points earned (a quicker correct answer earns more when the speed bonus is on, never less than half), its
+   total and its rank.
+3. Click **Export** in the control bar and download each file. Open them in Excel or Google Sheets. Participants who gave no
+   name appear as "Anonymous #" followed by four characters. A response that starts with `=`, `+`, `-` or `@` is shown as
+   text with a leading apostrophe on purpose, so a spreadsheet cannot run it as a formula.
+4. End the event. The "event ended" screen and the dashboard card both keep an **Export** button for that event.
+5. In the builder, the line under the presentation title is the description. Edit it and click away; it saves.
+
+### Load test (optional, before a big event)
+
+`scripts/load-test.ts` joins many pretend participants to a throwaway live event on your project and measures joins,
+Realtime connections, the slide-change broadcast and a simultaneous vote. The instructions are at the top of the file.
+It uses real project quota, so use a test event and end or delete it afterwards. Put the results in `docs/TEST_REPORT.md`.
+
 ### Make yourself an admin (optional)
 
 Admins can see every presentation. In the SQL Editor (replace the email):
@@ -205,13 +227,13 @@ You should get a "permission denied" error, not data.
 
 | Command | What it checks | Needs |
 |---|---|---|
-| `npm test` | 130 unit, hook and component tests: slide validation, builder autosave, participant panels, polling and Realtime behaviour, join flow, result views, presenter controls, settings, phone preview | Node only |
+| `npm test` | 164 unit, hook and component tests: slide validation, builder autosave, participant panels, polling and Realtime behaviour, join flow, result views, presenter controls, settings, phone preview, CSV building and formula protection, exports, quiz result card, leaderboard | Node only |
 | `npm run typecheck` | TypeScript errors | Node only |
 | `npm run build` | Production build | Node only |
 | `npm run db:test` | SQL tests: migrations apply, access control, slide operations, participant functions, abuse limits, results and moderation, Realtime triggers and channel policy, event settings, client/database validator parity | A local PostgreSQL with `createdb` and `psql` on the PATH (optional) |
-| `npm run e2e` | 25 end-to-end checks of the participant and presenter flow through a real PostgREST | Everything for `db:test`, plus the PostgREST binary: `POSTGREST=/path/to/postgrest npm run e2e` (optional) |
+| `npm run e2e` | End-to-end checks of the participant and presenter flow, including quiz scoring, the leaderboard and exports, through a real PostgREST | Everything for `db:test`, plus the PostgREST binary: `POSTGREST=/path/to/postgrest npm run e2e` (optional) |
 
-All of these passed when the Phase 3 build was packaged. The SQL and end-to-end tests use a local PostgreSQL with a small
+The typecheck, build and `npm test` passed on 2 December 2026. The SQL tests 01 to 04 and the first 25 end-to-end checks passed at Phase 4; **SQL tests 05 and 06 and the new end-to-end checks have not been run** (see `docs/TEST_REPORT.md`). The SQL and end-to-end tests use a local PostgreSQL with a small
 Supabase stand-in (`supabase/tests/00_supabase_shim.sql`); they do **not** test Supabase's own gateway, Auth service or
 **Realtime delivery**. The Realtime client code is tested with a mocked channel.
 
@@ -232,15 +254,15 @@ Run these against your Supabase project. "Ready" means the feature exists in thi
 | 9 | Participant submits a poll response | Ready |
 | 10 | Poll results update live | Ready (Phase 4) |
 | 11 | Duplicate votes are prevented | Ready |
-| 12 | Quiz answers are scored correctly | Not built (Phase 5); answers are stored with server-measured time and shown as a distribution on reveal |
-| 13 | Leaderboard updates | Not built (Phase 5) |
+| 12 | Quiz answers are scored correctly | Ready (Phase 5). Phones show the result only after Reveal |
+| 13 | Leaderboard updates | Ready (Phase 5). Shown beside the answer after Reveal |
 | 14 | Q&A submissions appear | Ready (phones and big screen) |
 | 15 | Q&A upvotes work | Ready (phones) |
 | 16 | Presenter closes an activity | Ready |
 | 17 | Participants cannot submit after closure | Ready |
 | 18 | Participant disconnects and reconnects | Ready: Realtime resync plus fallback refresh |
 | 19 | Event ends | Ready |
-| 20 | Responses can be exported | Not built (Phase 5) |
+| 20 | Responses can be exported | Ready (Phase 5). Export button in the control bar, on the dashboard card and on the "event ended" screen |
 
 Extra checks added in Phase 4: results for each slide type; the Realtime dot (green or amber); quiz reveal; moderation
 removing an item from screen and phones; event settings (turn names off, then join); phone preview in the builder; a
@@ -334,7 +356,7 @@ free: add a `wrangler.jsonc` with assets directory `./dist` and `not_found_handl
 ## 14. What has and has not been verified
 
 Verified locally by the developer: SQL tests (including the Realtime triggers and channel policy against a local
-stand-in), 25 end-to-end checks through PostgREST, 130 automated tests (with deliberate-bug checks), type check and
+stand-in) and 25 end-to-end checks through PostgREST (both at Phase 4); on 2 December 2026, 164 automated tests, type check and
 production build. **Not verified by anyone yet**: the app rendered in a browser, any real phone, a live Supabase
 project, **Supabase Realtime delivery**, Cloudflare deployment. If anything in sections 1 to 7 does not behave as
 described, report the exact message or a screenshot.
