@@ -23,7 +23,7 @@ pause, end, event settings, and moderation. Participants join by PIN or QR code 
 question type. The big screen shows **live results** (bars, word cloud, answer and question feeds, rating distribution,
 ranking) that update through Supabase Realtime, with a fallback to refreshing every few seconds.
 Quiz answers are scored on the server, phones show correct or incorrect, points and rank after you press Reveal, and the big screen shows a leaderboard. Responses, quiz scores and Q&A questions can be downloaded as CSV files.
-**Nothing has been run against a live Supabase project yet**, and migrations 7 and 8 have not been executed anywhere. Section 3 tells you what to do if one fails.
+**Nothing has been run against a live Supabase project yet.** To try the product first with no setup, run `npm run demo` (see `demo/README.md`). Section 3 tells you what to do if one fails.
 **Realtime has been tested only against stand-ins**; sections 3, 7 and 8 tell you how to check it on your project.
 
 ---
@@ -233,7 +233,7 @@ You should get a "permission denied" error, not data.
 | `npm run db:test` | SQL tests: migrations apply, access control, slide operations, participant functions, abuse limits, results and moderation, Realtime triggers and channel policy, event settings, client/database validator parity | A local PostgreSQL with `createdb` and `psql` on the PATH (optional) |
 | `npm run e2e` | End-to-end checks of the participant and presenter flow, including quiz scoring, the leaderboard and exports, through a real PostgREST | Everything for `db:test`, plus the PostgREST binary: `POSTGREST=/path/to/postgrest npm run e2e` (optional) |
 
-The typecheck, build and `npm test` passed on 2 December 2026. The SQL tests 01 to 04 and the first 25 end-to-end checks passed at Phase 4; **SQL tests 05 and 06 and the new end-to-end checks have not been run** (see `docs/TEST_REPORT.md`). The SQL and end-to-end tests use a local PostgreSQL with a small
+The typecheck, build and `npm test` passed on 2 December 2026. The SQL tests 01 to 04 and the first 25 end-to-end checks passed at Phase 4; SQL tests 05 and 06 pass in the in-memory demo database (`npm run demo:sql-test`) but have not run on real PostgreSQL; the PostgREST end-to-end additions have not run (see `docs/TEST_REPORT.md`). The SQL and end-to-end tests use a local PostgreSQL with a small
 Supabase stand-in (`supabase/tests/00_supabase_shim.sql`); they do **not** test Supabase's own gateway, Auth service or
 **Realtime delivery**. The Realtime client code is tested with a mocked channel.
 

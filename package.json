@@ -10,7 +10,10 @@
     "typecheck": "tsc -b --noEmit",
     "db:test": "bash supabase/tests/run.sh",
     "test": "vitest run",
-    "e2e": "bash supabase/tests/e2e.sh"
+    "e2e": "bash supabase/tests/e2e.sh",
+    "demo": "npm install --prefix demo --no-audit --no-fund && node demo/build.mjs && node demo/server.mjs",
+    "demo:sql-test": "node demo/sql-tests.mjs",
+    "demo:smoke": "node demo/smoke.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

@@ -15,11 +15,12 @@ Run on 2 December 2026 on a Windows development machine (Node 26.12.1) without P
 | Unit, hook and component tests | `npm test` | **Pass**: 19 files, 164 tests | 130 existed at Phase 4. Phase 5 and 6 added CSV, export service and menu, quiz result card, leaderboard and live-event hook tests |
 | Production build | `npm run build` | **Pass** | `public/_headers` is copied to `dist/` |
 | Dependency audit | `npm audit` | **Pass**: 0 vulnerabilities | Re-run before release; advisories change |
-| SQL tests 01 to 04 | `npm run db:test` | **Not run here** | Passed at Phase 4 on the previous developer's machine (see HANDOVER). Not re-run after migrations 7 and 8 were added |
-| SQL test 05 (scoring, reveal gating, leaderboard, exports) | `npm run db:test` | **Not run** | Written without a database to execute it. Expect to fix small mistakes on first run |
-| SQL test 06 (vote flood limit) | `npm run db:test` | **Not run** | As above |
+| SQL tests 01 to 04 | `npm run demo:sql-test` | **Pass** (in-memory PGlite) | Also passed at Phase 4 on real PostgreSQL 16. PGlite reproduces them, which supports using it as a stand-in. `npm run db:test` (real PostgreSQL) not re-run |
+| SQL test 05 (scoring, reveal gating, leaderboard, exports) | `npm run demo:sql-test` | **Pass** (in-memory PGlite) | First run found a real design wrinkle (leaderboard limit counted ranks, so ties could exceed it); migration 7 now limits rows. Not yet run on real PostgreSQL or Supabase |
+| SQL test 06 (vote flood limit) | `npm run demo:sql-test` | **Pass** (in-memory PGlite) | As above |
 | Validator parity | `npm run db:test` | **Not run here** | |
-| End-to-end through PostgREST (now includes quiz scoring, leaderboard and exports) | `POSTGREST=... npm run e2e` | **Not run** | |
+| End-to-end through PostgREST (now includes quiz scoring, leaderboard and exports) | `POSTGREST=... npm run e2e` | **Not run** | Needs PostgreSQL and the PostgREST binary |
+| Smoke test through the real Supabase client against the local demo server (28 checks: sign-in, dashboard queries, launch, join, votes, quiz scoring, reveal gating, leaderboard, export, settings, Realtime broadcast) | `npm run demo:smoke` | **Pass** | The demo API and sign-in are stand-ins written for this repo, so this tests the app and the SQL, not Supabase |
 | Load test | `node scripts/load-test.ts --confirm` | **Not run** | Needs your live project. The script only checks it refuses to start without `--confirm` |
 
 Not covered by anything automated: real browsers, visual design, drag and drop, real phones, QR scanning, **Supabase Realtime

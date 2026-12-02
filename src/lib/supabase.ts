@@ -1,7 +1,10 @@
 import { createClient } from '@supabase/supabase-js'
 
-const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
+const rawUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
+// The local demo (demo/) serves the app and its API from one address; "same-origin" means "wherever this page came from",
+// so phones on the same network reach it without any extra setup. A real project always uses its own https URL.
+const url = rawUrl === 'same-origin' ? window.location.origin : rawUrl
 
 /** True when both public env vars are present. The app shows a setup notice otherwise. */
 export const isSupabaseConfigured = Boolean(url && key)

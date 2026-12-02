@@ -267,6 +267,7 @@ begin
                'rank', t.rnk, 'name', t.label, 'points', t.pts, 'correct', t.n_correct) order by t.rnk, t.label), '[]'::jsonb)
         from (
           select rank() over (order by sum(v.points) desc) as rnk,
+                 row_number() over (order by sum(v.points) desc, public.participant_label(pp.display_name, pp.id)) as pos,
                  public.participant_label(pp.display_name, pp.id) as label,
                  sum(v.points)::int as pts,
                  count(*) filter (where v.is_correct)::int as n_correct
@@ -274,7 +275,7 @@ begin
             join public.participants pp on pp.id = v.participant_id
            group by pp.id, pp.display_name
         ) t
-       where t.rnk <= lim));
+       where t.pos <= lim));
 end $$;
 
 -- ---------- presenter: export data (CSV is built in the browser) ----------

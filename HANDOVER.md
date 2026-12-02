@@ -888,10 +888,10 @@ and no Supabase, Cloudflare or phone access. So SQL was written but **never exec
 | `npm audit` | 0 vulnerabilities |
 | `scripts/load-test.ts` | Compiles (`tsc --noEmit`); exits with code 1 without `--confirm` |
 
-### 17.2 Written but NOT run (treat as unproven)
+### 17.2 Run only in the local demo, or not run at all
 
-- `supabase/migrations/20260101000007_quiz_scoring_exports.sql` and `20260101000008_flood_limits.sql`
-- `supabase/tests/05_scoring_exports.sql`, `06_flood_limits.sql` (picked up by `run.sh`'s `[0-9][1-9]_*.sql` glob)
+- Migrations 7 and 8 and SQL tests 05 and 06 **now pass in the in-memory demo database** (`npm run demo:sql-test`, PGlite). That run found and fixed a leaderboard limit bug. They have still not run on real PostgreSQL or Supabase.
+- `supabase/tests/05` and `06` are also picked up by `run.sh` (`[0-9][1-9]_*.sql` glob) for real PostgreSQL
 - The quiz and export additions to `scripts/e2e-postgrest.ts` and the quiz seed in `supabase/tests/e2e.sh`
 - `scripts/load-test.ts` against a real project
 - `public/_headers` on Cloudflare

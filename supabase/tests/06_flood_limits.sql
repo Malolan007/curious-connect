@@ -25,7 +25,15 @@ begin
       jsonb_build_object('text', author || ' question ' || i, 'anonymous', false));
   end loop;
 end $$;
-grant execute on function pg_temp.expect_msg(text,text,text), pg_temp.ctx(text), pg_temp.join_as(text,text,text), pg_temp.ask(text,int) to public;
+-- Tests run as anon, which (correctly) cannot read tables. These look rows up as the definer (the superuser that created them).
+create function pg_temp.qid(n int) returns uuid language sql security definer as $$
+  select id from (select id, row_number() over (order by created_at, id) rn from public.responses
+                   where slide_id = pg_temp.ctx('qa')::uuid) x where rn = n $$;
+create function pg_temp.qid_of(nm text) returns uuid language sql security definer as $$
+  select r.id from public.responses r join public.participants p on p.id = r.participant_id
+   where p.display_name = nm and r.slide_id = pg_temp.ctx('qa')::uuid order by r.created_at, r.id limit 1 $$;
+grant execute on function pg_temp.expect_msg(text,text,text), pg_temp.ctx(text), pg_temp.join_as(text,text,text), pg_temp.ask(text,int),
+  pg_temp.qid(int), pg_temp.qid_of(text) to public;
 
 insert into auth.users (id, email) values ('a1a1a1a1-0000-0000-0000-00000000a001', 'gina@example.com');
 
@@ -57,12 +65,11 @@ do $$ begin assert (select count(*) from public.responses where slide_id = pg_te
 -- the voter casts 20 votes quickly, then is told to slow down
 set role anon;
 do $$
-declare ids uuid[]; i int;
+declare i int;
 begin
-  select array_agg(id order by created_at, id) into ids from public.responses where slide_id = pg_temp.ctx('qa')::uuid;
-  for i in 1..20 loop perform public.vote_question(pg_temp.ctx('v'), ids[i]); end loop;
+  for i in 1..20 loop perform public.vote_question(pg_temp.ctx('v'), pg_temp.qid(i)); end loop;
   begin
-    perform public.vote_question(pg_temp.ctx('v'), ids[21]);
+    perform public.vote_question(pg_temp.ctx('v'), pg_temp.qid(21));
     raise exception 'EXPECTED rate_limited on the 21st vote';
   exception when others then
     if sqlerrm <> 'rate_limited' then raise; end if;
@@ -77,26 +84,23 @@ end $$;
 
 -- a different participant is not affected by the voter's limit
 set role anon;
-do $$ declare id1 uuid; begin
-  select id into id1 from public.responses where slide_id = pg_temp.ctx('qa')::uuid
-     and participant_id = (select id from public.participants where display_name = 'A1') order by created_at limit 1;
-  perform public.vote_question(pg_temp.ctx('a2'), id1);
+do $$ begin
+  perform public.vote_question(pg_temp.ctx('a2'), pg_temp.qid_of('A1'));
 end $$;
 reset role;
 
 -- once the window has passed the voter may vote again
 update public.qa_votes set created_at = created_at - interval '1 minute';
 set role anon;
-do $$ declare ids uuid[]; begin
-  select array_agg(id order by created_at, id) into ids from public.responses where slide_id = pg_temp.ctx('qa')::uuid;
-  perform public.vote_question(pg_temp.ctx('v'), ids[21]);
+do $$ begin
+  perform public.vote_question(pg_temp.ctx('v'), pg_temp.qid(21));
 end $$;
 reset role;
 
 -- unchanged behaviour: duplicate votes and own questions are still refused
 set role anon;
-select pg_temp.expect_msg($q$select public.vote_question(pg_temp.ctx('v'), (select id from public.responses where slide_id = pg_temp.ctx('qa')::uuid order by created_at, id limit 1))$q$, 'duplicate vote', 'already_voted');
-select pg_temp.expect_msg($q$select public.vote_question(pg_temp.ctx('a1'), (select id from public.responses where participant_id = (select id from public.participants where display_name = 'A1') limit 1))$q$, 'own question', 'own_question');
+select pg_temp.expect_msg($q$select public.vote_question(pg_temp.ctx('v'), pg_temp.qid(1))$q$, 'duplicate vote', 'already_voted');
+select pg_temp.expect_msg($q$select public.vote_question(pg_temp.ctx('a1'), pg_temp.qid_of('A1'))$q$, 'own question', 'own_question');
 reset role;
 
 \echo 06_flood_limits: ok

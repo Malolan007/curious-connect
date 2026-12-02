@@ -11,3 +11,7 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 load-test-result-*.json
+
+# local demo (built app and installed packages)
+demo/node_modules/
+demo/dist/

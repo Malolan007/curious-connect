@@ -18,12 +18,13 @@ screen at `/present/:eventId`.
 | Live display: results for every interactive type, word cloud, feeds, quiz timer and reveal, transitions | Done in code |
 | Supabase Realtime (public state channel, private owner-only response hints) with fallback polling | Done in code; **never exercised on real Supabase** |
 | Moderation (open-ended answers and Q&A), event settings | Done in code |
-| Quiz scoring on the server, correctness and rank on phones after reveal, leaderboard on the display | Done in code (migration 7); **SQL not yet run** |
+| Quiz scoring on the server, correctness and rank on phones after reveal, leaderboard on the display | Done (migration 7). SQL tests pass in the in-memory demo database; not yet on real PostgreSQL or Supabase |
 | CSV export of responses, quiz scores and Q&A (dashboard, control bar, event-ended screen) with spreadsheet-formula protection | Done in code; CSV logic unit tested |
 | Vote flooding limit, security headers (`public/_headers`), dependency audit, load-test script, test report template | Done in code (migration 8; SQL **not yet run**) |
 | Deployment guide and final docs | Written (`docs/DEPLOYMENT.md`) |
 | **Anything run against a live Supabase project, on Cloudflare, in a real browser, or on a real phone** | **Not verified** |
-| **SQL tests 05 and 06, e2e additions, load test** | **Written, not run** (no PostgreSQL on the machine where they were authored) |
+| **Local demo** (`npm run demo`) | Runs the real migrations in an in-memory database with stand-ins for sign-in and Realtime. See `demo/README.md` |
+| **Load test; PostgREST e2e** | **Not run** |
 
 Verified: TypeScript typecheck, 164 unit, hook and component tests (19 files), production build, `npm audit` (0 vulnerabilities), and
 that `scripts/load-test.ts` compiles and refuses to run without `--confirm`. Verified earlier (Phase 4, previous developer): SQL tests 01 to 04,
@@ -66,6 +67,13 @@ SSO for presenters; team workspaces; custom branding; word-cloud shapes and rota
 | `docs/TEST_REPORT.md` | What was tested, what was not, and the plan with blanks to fill in |
 | `docs/ARCHITECTURE.md` | Architecture, real-time design and free-tier constraints |
 
+## Try it now (no Supabase needed)
+
+```bash
+npm run demo
+```
+
+Starts the app with an in-memory database and a sample deck. Details and limits: `demo/README.md`.
 ## Run locally
 
 ```bash

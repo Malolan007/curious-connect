@@ -28,7 +28,7 @@ Nothing here has been performed by the developer: it needs your Supabase, GitHub
    | 7 | `20260101000007_quiz_scoring_exports.sql` | Quiz scoring, reveal to phones, leaderboard, export data |
    | 8 | `20260101000008_flood_limits.sql` | Vote burst limit |
 
-   Migrations 7 and 8 were written without being executed (no PostgreSQL was available to the developer). If one fails, copy
+   Migrations 7 and 8 have run only in the in-memory demo database (`npm run demo:sql-test`), not on real PostgreSQL or Supabase. If one fails, copy
    the exact error message and the line it points to.
 3. Authentication: Email provider on; "Confirm email" off for demos.
 4. Realtime: enabled; the "private-only channels" setting **off**.
