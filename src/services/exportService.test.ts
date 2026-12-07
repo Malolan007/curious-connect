@@ -31,7 +31,7 @@ describe('exportCsv', () => {
   })
 
   it('names files by export and PIN', () => {
-    expect(exportFilename('responses', '123456')).toBe('rr-connect-responses-123456.csv')
-    expect(exportFilename('questions', '123456')).toBe('rr-connect-questions-123456.csv')
+    expect(exportFilename('responses', '123456')).toBe('echo-responses-123456.csv')
+    expect(exportFilename('questions', '123456')).toBe('echo-questions-123456.csv')
   })
 })

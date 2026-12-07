@@ -1,15 +1,9 @@
 import type { ReactNode } from 'react'
-import type { SlideErrors } from '@/lib/slideConfig'
-import type { Background } from '@/types/slides'
-import { cn } from '@/lib/utils'
+import type { Slide, SlideErrors } from '@/lib/slideConfig'
+import { BackgroundPicker } from './BackgroundPicker'
 import { NumberField, Toggle } from './fields'
 import { patchConfig, type EditorProps } from './SlideEditor'
 
-const BACKGROUNDS: { value: Background; label: string; swatch: string }[] = [
-  { value: 'navy', label: 'Navy', swatch: 'bg-ink' },
-  { value: 'violet', label: 'Violet', swatch: 'bg-signal' },
-  { value: 'light', label: 'Light', swatch: 'bg-white border border-line' },
-]
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -22,7 +16,6 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 export function SlideSettings({ slide, errors, onChange }: Pick<EditorProps, 'slide' | 'onChange'> & { errors: SlideErrors }) {
   const cfg = (patch: Record<string, unknown>) => patchConfig(onChange, patch)
-  const bg = slide.config.design?.background ?? 'navy'
   const hasResponseSettings = ['word_cloud', 'multi_poll', 'quiz', 'open_ended', 'qa'].includes(slide.type)
 
   return (
@@ -66,17 +59,10 @@ export function SlideSettings({ slide, errors, onChange }: Pick<EditorProps, 'sl
       )}
 
       <Section title="Design">
-        <fieldset>
-          <legend className="mb-2 text-sm font-semibold">Background</legend>
-          <div className="flex gap-2">
-            {BACKGROUNDS.map((b) => (
-              <label key={b.value} className={cn('flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-sm has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-lilac', bg === b.value ? 'border-signal bg-signal-soft' : 'border-line bg-paper')}>
-                <input type="radio" name="slide-bg" value={b.value} checked={bg === b.value} onChange={() => cfg({ design: { background: b.value } })} className="sr-only" />
-                <span className={cn('size-4 rounded-full', b.swatch)} aria-hidden />{b.label}
-              </label>
-            ))}
-          </div>
-        </fieldset>
+        <BackgroundPicker
+          design={slide.config.design}
+          onChange={(update) => onChange((s) => ({ ...s, config: { ...s.config, design: update(s.config.design) } }) as Slide)}
+        />
       </Section>
 
       {slide.type === 'quiz' && slide.answer === null && (

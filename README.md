@@ -1,4 +1,4 @@
-# RR-Connect
+# ECHO
 
 Browser-based audience engagement platform (polls, word clouds, quizzes, Q&A, scales, ranking) for
 corporate events and workshops. React + TypeScript + Vite + Tailwind on the front end; Supabase
@@ -22,6 +22,7 @@ screen at `/present/:eventId`.
 | CSV export of responses, quiz scores and Q&A (dashboard, control bar, event-ended screen) with spreadsheet-formula protection | Done in code; CSV logic unit tested |
 | Vote flooding limit, security headers (`public/_headers`), dependency audit, load-test script, test report template | Done in code. Migration 8 and its test pass in the in-memory demo database; not yet on real PostgreSQL |
 | Deployment guide and final docs | Written (`docs/DEPLOYMENT.md`) |
+| Slide backgrounds: three colours or an uploaded picture (JPG, PNG, WebP; shrunk to 1920x1080 in the browser) with adjustable darkening | Done (migration 9, Supabase Storage). SQL test 07 and 19 shared validator cases pass in the demo database; not yet on real Supabase Storage |
 | **Anything run against a live Supabase project, on Cloudflare, in a real browser, or on a real phone** | **Not verified** |
 | **Local demo** (`npm run demo`) | Runs the real migrations in an in-memory database with stand-ins for sign-in and Realtime. See `demo/README.md` |
 | **Load test; PostgREST e2e** | **Not run** |
@@ -87,7 +88,7 @@ npm run db:test     # SQL tests (needs local PostgreSQL)
 ## Database
 
 1. Create a free project at supabase.com.
-2. Apply the eight files in `supabase/migrations/` in order (SQL editor, or `supabase db push` with the CLI).
+2. Apply the nine files in `supabase/migrations/` in order (SQL editor, or `supabase db push` with the CLI).
 3. Authentication > Providers: keep Email enabled. For demos, turn off "Confirm email" so new
    presenter accounts can sign in immediately (the default mail sender is heavily rate-limited).
 4. To make someone an admin, run in the SQL editor: `update public.profiles set role = 'admin' where id = '<user id>';`

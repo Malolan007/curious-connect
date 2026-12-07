@@ -1,0 +1,21 @@
+[
+  { "name": "colour only (navy)", "design": { "background": "navy" }, "valid": true },
+  { "name": "colour only (light)", "design": { "background": "light" }, "valid": true },
+  { "name": "image with a jpg", "design": { "background": "image", "image_path": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d/3f2a9c1e-5b7d-4e86-9a10-c2d4e6f80a12.jpg" }, "valid": true },
+  { "name": "image with a png and dim", "design": { "background": "image", "image_path": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d/3f2a9c1e-5b7d-4e86-9a10-c2d4e6f80a12.png", "dim": 40 }, "valid": true },
+  { "name": "image with a webp", "design": { "background": "image", "image_path": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d/3f2a9c1e-5b7d-4e86-9a10-c2d4e6f80a12.webp" }, "valid": true },
+  { "name": "colour chosen but the uploaded image is kept for later", "design": { "background": "violet", "image_path": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d/3f2a9c1e-5b7d-4e86-9a10-c2d4e6f80a12.jpg", "dim": 0 }, "valid": true },
+  { "name": "dim at the top of the range", "design": { "background": "image", "image_path": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d/3f2a9c1e-5b7d-4e86-9a10-c2d4e6f80a12.jpg", "dim": 80 }, "valid": true },
+  { "name": "dim above the range", "design": { "background": "image", "image_path": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d/3f2a9c1e-5b7d-4e86-9a10-c2d4e6f80a12.jpg", "dim": 81 }, "valid": false },
+  { "name": "dim below the range", "design": { "background": "image", "image_path": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d/3f2a9c1e-5b7d-4e86-9a10-c2d4e6f80a12.jpg", "dim": -1 }, "valid": false },
+  { "name": "dim that is not a whole number", "design": { "background": "image", "image_path": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d/3f2a9c1e-5b7d-4e86-9a10-c2d4e6f80a12.jpg", "dim": 40.5 }, "valid": false },
+  { "name": "image chosen but nothing uploaded", "design": { "background": "image" }, "valid": false },
+  { "name": "gif is not allowed", "design": { "background": "image", "image_path": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d/3f2a9c1e-5b7d-4e86-9a10-c2d4e6f80a12.gif" }, "valid": false },
+  { "name": "svg is not allowed", "design": { "background": "image", "image_path": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d/3f2a9c1e-5b7d-4e86-9a10-c2d4e6f80a12.svg" }, "valid": false },
+  { "name": "path traversal", "design": { "background": "image", "image_path": "../../etc/passwd" }, "valid": false },
+  { "name": "an outside web address instead of an uploaded file", "design": { "background": "image", "image_path": "https://evil.example/x.jpg" }, "valid": false },
+  { "name": "upper-case identifiers", "design": { "background": "image", "image_path": "0A1B2C3D-4E5F-4A6B-8C7D-9E0F1A2B3C4D/3F2A9C1E-5B7D-4E86-9A10-C2D4E6F80A12.jpg" }, "valid": false },
+  { "name": "extra folder level", "design": { "background": "image", "image_path": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d/x/3f2a9c1e-5b7d-4e86-9a10-c2d4e6f80a12.jpg" }, "valid": false },
+  { "name": "path is not a string", "design": { "background": "image", "image_path": 42 }, "valid": false },
+  { "name": "unknown background name", "design": { "background": "pink" }, "valid": false }
+]

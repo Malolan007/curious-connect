@@ -1,4 +1,4 @@
-# Tasks: RR-Connect Phases 5 to 7
+# Tasks: ECHO Phases 5 to 7
 
 ## Phase 5
 - [x] 5.1 Read migrations 05 and 06 and the existing SQL tests for conventions

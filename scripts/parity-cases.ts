@@ -3,6 +3,7 @@
 // Invariant 2: cases marked `reject` are refused by the database too.
 import { newDraftSlide, validateSlide, type Slide } from '../src/lib/slideConfig'
 import type { SlideType } from '../src/types/slides'
+import backgroundCases from '../supabase/tests/background-cases.json'
 
 interface Case { type: SlideType; config: Record<string, unknown>; reject?: boolean }
 const opts = (n: number) => Array.from({ length: n }, (_, i) => `Option ${i + 1}`)
@@ -59,6 +60,8 @@ const cases: Case[] = [
   // design
   { type: 'heading', config: { ...d('heading'), design: { background: 'light' } } },
   { type: 'heading', config: { ...d('heading'), design: { background: 'pink' } }, reject: true },
+  // uploaded backgrounds: the shared list used by the unit tests and the in-memory demo database too
+  ...backgroundCases.map((c: { design: unknown; valid: boolean }) => ({ type: 'heading' as SlideType, config: { ...d('heading'), design: c.design }, reject: !c.valid })),
 ]
 
 const esc = (s: string) => s.replace(/'/g, "''")

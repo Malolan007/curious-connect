@@ -2,7 +2,7 @@
 # Applies migrations to a throwaway local Postgres and runs SQL tests.
 # Usage: npm run db:test   (needs a local postgres; see README)
 set -euo pipefail
-DB=rr_connect_test
+DB=echo_test
 PSQL="psql -v ON_ERROR_STOP=1 -q -X"
 dropdb --if-exists "$DB" && createdb "$DB"
 cd "$(dirname "$0")/.."

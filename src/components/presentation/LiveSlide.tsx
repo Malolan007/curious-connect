@@ -3,6 +3,7 @@ import { Timer } from 'lucide-react'
 import type { Slide, SlideConfigMap } from '@/lib/slideConfig'
 import type { Leaderboard, SlideResults } from '@/types/results'
 import { cn } from '@/lib/utils'
+import { SlideBackdrop } from './SlideBackdrop'
 import { SlideCanvas } from './SlideCanvas'
 import { THEMES } from './slideTheme'
 import { BarResults } from './results/BarResults'
@@ -90,7 +91,8 @@ export function LiveSlide({ slide, results, leaderboard = null, clockOffsetMs, m
 
   const description = 'description' in slide.config ? (slide.config as { description?: string }).description : ''
   return (
-    <div className={cn('absolute inset-0 flex flex-col p-[4.5cqw]', theme.surface)}>
+    <div className={cn('absolute inset-0 isolate flex flex-col p-[4.5cqw]', theme.surface)}>
+      <SlideBackdrop design={slide.config.design} />
       <div className="flex items-start justify-between gap-[3cqw]">
         <h2 className="font-display text-[4.2cqw] font-bold leading-[1.1]">{title}</h2>
         {slide.type === 'quiz' && ready && results && <QuizTimer results={results} limit={(slide.config as SlideConfigMap['quiz']).time_limit} offsetMs={clockOffsetMs} />}

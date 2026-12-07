@@ -9,10 +9,10 @@ const ok = (m) => console.log(`  ok  ${++n}. ${m}`)
 const must = (r, what) => { if (r.error) throw new Error(`${what}: ${r.error.message} (${r.error.code})`); return r.data }
 
 const pres = mk()
-const si = await pres.auth.signInWithPassword({ email: 'demo@rrconnect.test', password: 'DemoPass123' })
+const si = await pres.auth.signInWithPassword({ email: 'demo@echo.test', password: 'DemoPass123' })
 assert.ok(si.data.session, si.error?.message); ok('presenter signs in')
-assert.equal((await mk().auth.signInWithPassword({ email: 'demo@rrconnect.test', password: 'wrong' })).error?.message, 'Invalid login credentials'); ok('wrong password is refused')
-const sign = await mk().auth.signUp({ email: 'new@rrconnect.test', password: 'Another123' })
+assert.equal((await mk().auth.signInWithPassword({ email: 'demo@echo.test', password: 'wrong' })).error?.message, 'Invalid login credentials'); ok('wrong password is refused')
+const sign = await mk().auth.signUp({ email: 'new@echo.test', password: 'Another123' })
 assert.ok(sign.data.session); ok('a new presenter can sign up and gets a session')
 
 const list = must(await pres.from('presentations').select('id, title, description, updated_at, slides(count), events(id, pin, status, participants(count))').neq('events.status', 'ended').order('updated_at', { ascending: false }), 'list')
@@ -74,5 +74,25 @@ const dash = must(await pres.from('presentations').select('id, slides(count), ev
 
 must(await pres.rpc('set_event_status', { p_event_id: evId, p_status: 'ended' }), 'end')
 const ended = must(await pres.from('events').select('id, presentation_id, pin, ended_at').eq('status', 'ended').order('ended_at', { ascending: false, nullsFirst: false }).limit(500), 'ended'); assert.equal(ended.length, 1); ok('ended event is listed for export')
+// ---- uploaded slide backgrounds (storage) ----
+const me = si.data.user.id
+const png = new Blob([Buffer.from('89504e470d0a1a0a0000000d49484452000000010000000108020000009077053e0000000c4944415408d763f8cfc000000301010018dd8db00000000049454e44ae426082', 'hex')], { type: 'image/png' })
+const bgPath = `${me}/${crypto.randomUUID()}.png`
+must(await pres.storage.from('slide-backgrounds').upload(bgPath, png, { contentType: 'image/png', upsert: false }), 'upload')
+const pub = pres.storage.from('slide-backgrounds').getPublicUrl(bgPath).data.publicUrl
+const got = await fetch(pub)
+assert.equal(got.status, 200); assert.equal(got.headers.get('content-type'), 'image/png'); assert.equal((await got.arrayBuffer()).byteLength, 69); ok('presenter uploads a background; anyone can read it at its public address')
+assert.ok((await pres.storage.from('slide-backgrounds').upload(`${crypto.randomUUID()}/${crypto.randomUUID()}.png`, png, { contentType: 'image/png' })).error); ok('uploading into someone else\'s folder is refused')
+assert.ok((await mk().storage.from('slide-backgrounds').upload(`${me}/${crypto.randomUUID()}.png`, png, { contentType: 'image/png' })).error); ok('a signed-out visitor cannot upload')
+assert.ok((await pres.storage.from('slide-backgrounds').upload(`${me}/${crypto.randomUUID()}.gif`, new Blob([new Uint8Array(10)], { type: 'image/gif' }), { contentType: 'image/gif' })).error); ok('a GIF is refused by the bucket')
+const bgDeck = must(await pres.from('presentations').insert({ owner_id: me, title: 'Backgrounds', description: '' }).select('id').single(), 'deck')
+const bgSlide = must(await pres.rpc('add_slide', { p_presentation_id: bgDeck.id, p_type: 'heading', p_title: 'Hi', p_config: { subtitle: '', design: { background: 'navy' } }, p_position: null }), 'add')
+must(await pres.rpc('save_slide', { p_slide_id: bgSlide, p_type: 'heading', p_title: 'Hi', p_config: { subtitle: '', design: { background: 'image', image_path: bgPath, dim: 35 } }, p_answer: null }), 'save')
+const saved = must(await pres.from('slides').select('config').eq('id', bgSlide).single(), 'read')
+assert.deepEqual(saved.config.design, { background: 'image', image_path: bgPath, dim: 35 }); ok('a slide saves the uploaded picture as its background')
+assert.ok((await pres.rpc('save_slide', { p_slide_id: bgSlide, p_type: 'heading', p_title: 'Hi', p_config: { subtitle: '', design: { background: 'image', image_path: 'https://evil.example/x.png' } }, p_answer: null })).error); ok('an outside web address is refused as a background')
+const sample = must(await pres.from('slides').select('config').eq('presentation_id', pid).order('position').limit(1).single(), 'sample')
+assert.equal(sample.config.design.background, 'image')
+assert.equal((await fetch(pres.storage.from('slide-backgrounds').getPublicUrl(sample.config.design.image_path).data.publicUrl)).status, 200); ok('the sample deck opens on a picture background that loads')
 console.log(`\nSMOKE OK (${n} checks)`)
 process.exit(0)

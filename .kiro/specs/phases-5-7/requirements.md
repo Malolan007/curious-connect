@@ -1,4 +1,4 @@
-# Requirements: RR-Connect Phases 5 to 7
+# Requirements: ECHO Phases 5 to 7
 
 Source of truth for intent: `HANDOVER.md` (sections 3, 9, 14). Baseline: Phase 4 complete, typecheck clean, 130 tests passing.
 

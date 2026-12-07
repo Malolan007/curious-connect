@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ImageOff } from 'lucide-react'
 import type { SlideConfigMap, Slide } from '@/lib/slideConfig'
 import { cn } from '@/lib/utils'
+import { SlideBackdrop } from './SlideBackdrop'
 import { THEMES } from './slideTheme'
 
 function SlideImage({ url, className }: { url: string; className?: string }) {
@@ -110,5 +111,5 @@ export function SlideCanvas({ slide, responseCount }: { slide: Slide; responseCo
       break
   }
 
-  return <div className={cn('absolute inset-0 flex flex-col p-[4.5cqw]', theme.surface)}>{body}</div>
+  return <div className={cn('absolute inset-0 isolate flex flex-col p-[4.5cqw]', theme.surface)}><SlideBackdrop design={slide.config.design} />{body}</div>
 }

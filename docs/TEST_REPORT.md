@@ -1,4 +1,4 @@
-# RR-Connect test report
+# ECHO test report
 
 Rule for this file: a result is written only after it was measured. Anything not yet run says **Not run**.
 Update the "Owner" columns as you work through the plan in `docs/SETUP.md` section 8 and `docs/DEPLOYMENT.md`.

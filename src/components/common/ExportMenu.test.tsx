@@ -31,7 +31,7 @@ describe('ExportMenu', () => {
     render(ui())
     await userEvent.click(screen.getByRole('button', { name: /export/i }))
     await userEvent.click(screen.getByRole('button', { name: 'Quiz scores' }))
-    await waitFor(() => expect(h.downloadCsv).toHaveBeenCalledWith('rr-connect-quiz-scores-123456.csv', 'A\r\n1\r\n'))
+    await waitFor(() => expect(h.downloadCsv).toHaveBeenCalledWith('echo-quiz-scores-123456.csv', 'A\r\n1\r\n'))
     expect(h.exportCsv).toHaveBeenCalledWith('quiz_scores', 'e1')
     expect(screen.queryByRole('group', { name: 'Export data as CSV' })).not.toBeInTheDocument()
   })

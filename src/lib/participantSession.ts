@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import type { ParticipantSession } from '@/types/participant'
 
-const KEY = 'rrc.participant.v1'
+const KEY = 'echo.participant.v1'
 const schema = z.object({
   eventId: z.string(), participantId: z.string(), token: z.string().min(20),
   name: z.string().nullable(), pin: z.string(), title: z.string(),

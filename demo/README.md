@@ -9,11 +9,11 @@ npm run demo
 Then open the address it prints. Stop it with Ctrl+C: **everything is deleted when you stop it**, and a fresh sample deck is
 created the next time.
 
-- Presenter: `http://localhost:8787/admin`, sign in with `demo@rrconnect.test` / `DemoPass123` (or create your own account)
+- Presenter: `http://localhost:8787/admin`, sign in with `demo@echo.test` / `DemoPass123` (or create your own account)
 - Participants: `http://localhost:8787/join`. For phones on the same Wi-Fi use the "On your network" address it prints.
   Open the presentation screen on that same network address so the QR code works on the phone.
 
-The sample deck "RR-Connect product demo" has every activity type. Launch it, press Start event, join from a phone or a second
+The sample deck "ECHO product demo" has every activity type. Launch it, press Start event, join from a phone or a second
 browser tab (use a private window so it is a separate participant), and answer.
 
 ## What is real and what is a stand-in

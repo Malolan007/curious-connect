@@ -1,4 +1,4 @@
-// RR-Connect local demo server.
+// ECHO local demo server.
 //   * the real migrations running in an in-memory Postgres (PGlite, inside this process; no other database is touched)
 //   * a small PostgREST-style API (/rest/v1) covering what the app uses, with the real roles and row-level security
 //   * a stand-in for Supabase sign-in (/auth/v1): email + password, JWTs signed with a random per-run secret
@@ -13,13 +13,14 @@ import { existsSync } from 'node:fs'
 import { extname, join, normalize, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { WebSocketServer } from 'ws'
+import { crc32, deflateSync } from 'node:zlib'
 import { freshDb } from './db.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const DIST = join(here, 'dist')
 const PORT = Number(process.env.PORT ?? 8787)
 const SECRET = randomBytes(32)
-const DEMO_USER = { email: 'demo@rrconnect.test', password: 'DemoPass123' }
+const DEMO_USER = { email: 'demo@echo.test', password: 'DemoPass123' }
 
 console.log('Starting in-memory database and applying migrations...')
 const db = await freshDb()
@@ -294,9 +295,13 @@ wss.on('connection', (ws, req) => {
 
 // ---------------------------------------------------------------- HTTP
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.json': 'application/json', '.png': 'image/png', '.ico': 'image/x-icon' }
-const readBody = (req) => new Promise((resolve, reject) => {
-  const chunks = []; req.on('data', (c) => chunks.push(c)); req.on('end', () => resolve(Buffer.concat(chunks).toString())); req.on('error', reject)
+const MAX_BODY = 12 * 1024 * 1024
+const readRaw = (req) => new Promise((resolve, reject) => {
+  const chunks = []; let size = 0
+  req.on('data', (c) => { size += c.length; if (size > MAX_BODY) { reject(Object.assign(new Error('payload too large'), { status: 413, storage: { statusCode: '413', error: 'Payload too large', message: 'The object exceeded the maximum allowed size' } })); req.destroy(); return } chunks.push(c) })
+  req.on('end', () => resolve(Buffer.concat(chunks))); req.on('error', reject)
 })
+const readBody = async (req) => (await readRaw(req)).toString()
 const json = (res, status, body, extra = {}) => {
   const text = status === 204 || body === undefined ? '' : JSON.stringify(body, (_k, v) => (typeof v === 'bigint' ? Number(v) : v))
   res.writeHead(status, { 'content-type': 'application/json', 'access-control-allow-origin': '*', ...extra }); res.end(text)
@@ -339,6 +344,79 @@ async function handleAuth(req, res, url, body) {
   return authError(res, 404, 'not_found', 'not found')
 }
 
+// ---------------------------------------------------------------- Storage stand-in (the slide-backgrounds bucket)
+// Same rules as migration 9 and the bucket settings: public read, JPEG/PNG/WebP only, 5 MB, writes only inside your own folder.
+const BUCKET = 'slide-backgrounds'
+const BUCKET_TYPES = ['image/jpeg', 'image/png', 'image/webp']
+const BUCKET_MAX = 5 * 1024 * 1024
+const objects = new Map()   // "<bucket>/<path>" -> { bytes, type }
+const storageError = (res, status, error, message) => json(res, status, { statusCode: String(status), error, message })
+
+function parseMultipart(buf, contentType) {
+  const m = /boundary=(?:"([^"]+)"|([^;]+))/i.exec(contentType ?? '')
+  if (!m) return []
+  const boundary = Buffer.from(`--${m[1] ?? m[2]}`)
+  const parts = []
+  let pos = buf.indexOf(boundary)
+  while (pos !== -1) {
+    const next = buf.indexOf(boundary, pos + boundary.length)
+    if (next === -1) break
+    let chunk = buf.subarray(pos + boundary.length, next)
+    if (chunk[0] === 13 && chunk[1] === 10) chunk = chunk.subarray(2)
+    if (chunk.length >= 2 && chunk[chunk.length - 2] === 13 && chunk[chunk.length - 1] === 10) chunk = chunk.subarray(0, chunk.length - 2)
+    const split = chunk.indexOf('\r\n\r\n')
+    if (split !== -1) {
+      const head = chunk.subarray(0, split).toString('latin1')
+      parts.push({
+        name: /name="([^"]*)"/i.exec(head)?.[1] ?? '', filename: /filename="([^"]*)"/i.exec(head)?.[1],
+        type: /content-type:\s*([^\r\n]+)/i.exec(head)?.[1]?.trim(), body: chunk.subarray(split + 4),
+      })
+    }
+    pos = next
+  }
+  return parts
+}
+
+async function handleStorage(req, res, url) {
+  const rest = decodeURIComponent(url.pathname.replace('/storage/v1/', ''))
+  const claims = verify((req.headers.authorization ?? '').replace(/^Bearer /i, ''))
+  const me = claims?.role === 'authenticated' ? claims.sub : null
+
+  if (req.method === 'GET' && rest.startsWith('object/public/')) {
+    const key = rest.slice('object/public/'.length)
+    const o = objects.get(key)
+    if (!o) return storageError(res, 404, 'not_found', 'Object not found')
+    res.writeHead(200, { 'content-type': o.type, 'content-length': o.bytes.length, 'cache-control': 'public, max-age=300', 'x-content-type-options': 'nosniff', 'access-control-allow-origin': '*' })
+    return res.end(o.bytes)
+  }
+
+  const m = /^object\/([^/]+)(?:\/(.+))?$/.exec(rest)
+  if (!m) return storageError(res, 404, 'not_found', 'Not found')
+  const [, bucket, path] = m
+  if (bucket !== BUCKET) return storageError(res, 404, 'Bucket not found', 'Bucket not found')
+  // Stands in for the row level security policy: you may only touch files in a folder named after your own user id.
+  const mine = (p) => me !== null && p.split('/').length >= 2 && p.split('/')[0] === me
+  const denied = () => storageError(res, 403, 'Unauthorized', 'new row violates row-level security policy')
+
+  if (req.method === 'POST' && path) {
+    if (!me || !mine(path)) { await readRaw(req).catch(() => null); return denied() }
+    const file = parseMultipart(await readRaw(req), req.headers['content-type']).find((p) => p.filename !== undefined)
+    if (!file) return storageError(res, 400, 'invalid_request', 'No file was sent')
+    if (!BUCKET_TYPES.includes(file.type)) return storageError(res, 415, 'invalid_mime_type', `mime type ${file.type} is not supported`)
+    if (file.body.length > BUCKET_MAX) return storageError(res, 413, 'Payload too large', 'The object exceeded the maximum allowed size')
+    if (objects.has(`${BUCKET}/${path}`) && req.headers['x-upsert'] !== 'true') return storageError(res, 409, 'Duplicate', 'The resource already exists')
+    objects.set(`${BUCKET}/${path}`, { bytes: file.body, type: file.type })
+    return json(res, 200, { Id: randomUUID(), Key: `${BUCKET}/${path}` })
+  }
+  if (req.method === 'DELETE' && !path) {
+    if (!me) return denied()
+    const names = (JSON.parse(await readBody(req)).prefixes ?? []).filter((p) => typeof p === 'string')
+    const removed = names.filter((p) => mine(p) && objects.delete(`${BUCKET}/${p}`))
+    return json(res, 200, removed.map((name) => ({ name, bucket_id: BUCKET })))
+  }
+  return storageError(res, 405, 'not_supported', 'This demo supports upload, public read and remove only')
+}
+
 async function serveStatic(req, res, url) {
   if (!existsSync(DIST)) { res.writeHead(503, { 'content-type': 'text/plain' }); return res.end('The app has not been built. Run: npm run demo') }
   const rel = normalize(decodeURIComponent(url.pathname)).replace(/^([/\\])+/, '')
@@ -354,6 +432,7 @@ const server = http.createServer(async (req, res) => {
   const ip = (req.socket.remoteAddress ?? 'unknown').replace(/^::ffff:/, '')
   if (req.method === 'OPTIONS') { res.writeHead(204, { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }); return res.end() }
   try {
+    if (url.pathname.startsWith('/storage/v1/')) return await handleStorage(req, res, url)
     if (url.pathname.startsWith('/auth/v1/')) return await handleAuth(req, res, url, await readBody(req))
     if (url.pathname.startsWith('/rest/v1/')) {
       const name = url.pathname.replace('/rest/v1/', '')
@@ -368,6 +447,7 @@ const server = http.createServer(async (req, res) => {
     }
     return await serveStatic(req, res, url)
   } catch (e) {
+    if (e.storage) return json(res, e.status, e.storage)
     if (!e.pgrst && !e.code) console.error(e)
     const { status, body } = pgError(e)
     if (req.method !== 'GET') await flushRealtime().catch(() => {})
@@ -380,12 +460,50 @@ server.on('upgrade', (req, socket, head) => {
 })
 
 // ---------------------------------------------------------------- demo data
+/** A 16:9 sample background drawn in code (no image library): violet to navy with the ECHO rings around a glowing dot. */
+function makeDemoBackground(w = 960, h = 540) {
+  const rowLen = 1 + w * 3
+  const raw = Buffer.alloc(rowLen * h)
+  const prev = Buffer.alloc(w * 3), cur = Buffer.alloc(w * 3)
+  const cx = w * 0.18, cy = h * 0.5
+  const clamp = (v) => Math.max(0, Math.min(255, Math.round(v)))
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const t = (x / w) * 0.65 + (y / h) * 0.35
+      let r = 58 - 43 * t, g = 31 - 19 * t, b = 168 - 128 * t
+      const d = Math.hypot((x - cx) / h, (y - cy) / h)               // distance from the dot, in screen heights
+      for (const [radius, strength] of [[0.22, 1], [0.42, 0.65], [0.64, 0.4], [0.86, 0.22]]) {
+        const k = Math.exp(-(((d - radius) / 0.011) ** 2)) * strength
+        r += 150 * k; g += 120 * k; b += 255 * k
+      }
+      const glow = Math.exp(-((d / 0.045) ** 2))
+      r += 210 * glow; g += 190 * glow; b += 235 * glow
+      cur[x * 3] = clamp(r); cur[x * 3 + 1] = clamp(g); cur[x * 3 + 2] = clamp(b)
+    }
+    raw[y * rowLen] = 2                                               // PNG "Up" filter: smooth pictures compress far better
+    for (let i = 0; i < w * 3; i++) raw[y * rowLen + 1 + i] = (cur[i] - prev[i]) & 255
+    cur.copy(prev)
+  }
+  const chunk = (type, data) => {
+    const len = Buffer.alloc(4); len.writeUInt32BE(data.length)
+    const body = Buffer.concat([Buffer.from(type, 'latin1'), data])
+    const crc = Buffer.alloc(4); crc.writeUInt32BE(crc32(body) >>> 0)
+    return Buffer.concat([len, body, crc])
+  }
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4); ihdr[8] = 8; ihdr[9] = 2
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(raw, { level: 9 })), chunk('IEND', Buffer.alloc(0))])
+}
+
 async function seed() {
   const u = await createUser(DEMO_USER.email, DEMO_USER.password)
   const auth = { sub: u.id, role: 'authenticated' }
   const d = (bg = 'navy') => ({ design: { background: bg } })
+  // The opening slide uses an uploaded-style picture background so the feature is visible straight away.
+  const welcomePath = `${u.id}/${randomUUID()}.png`
+  objects.set(`${BUCKET}/${welcomePath}`, { bytes: makeDemoBackground(), type: 'image/png' })
+  const welcomeDesign = { design: { background: 'image', image_path: welcomePath, dim: 20 } }
   const slides = [
-    ['heading', 'Welcome to the RR-Connect demo', { subtitle: 'Join on your phone and answer along', ...d() }],
+    ['heading', 'Welcome to the ECHO demo', { subtitle: 'Join on your phone and answer along', ...welcomeDesign }],
     ['poll', 'Which feature should we ship first?', { options: ['Live polls', 'Quizzes', 'Word clouds', 'Q&A'], description: '', image_url: '', ...d('violet') }],
     ['word_cloud', 'One word to describe today', { max_entries: 3, max_length: 30, ...d() }],
     ['quiz', 'Which planet is closest to the Sun?', { options: ['Venus', 'Mercury', 'Mars', 'Earth'], description: '', image_url: '', time_limit: 20, points: 1000, speed_bonus: true, ...d() }, 1],
@@ -398,7 +516,7 @@ async function seed() {
     ['heading', 'Thank you', { subtitle: 'Export the data from the control bar', ...d('violet') }],
   ]
   await asRole(auth, 'seed', async (tx) => {
-    const p = await tx.query(`insert into public.presentations (owner_id, title, description) values ($1, 'RR-Connect product demo', 'A sample deck that uses every activity type') returning id`, [u.id])
+    const p = await tx.query(`insert into public.presentations (owner_id, title, description) values ($1, 'ECHO product demo', 'A sample deck that uses every activity type') returning id`, [u.id])
     const pid = p.rows[0].id
     for (const [type, title, config, answer] of slides) {
       const r = await tx.query('select public.add_slide($1::uuid, $2::slide_type, $3, $4::jsonb) as id', [pid, type, title, JSON.stringify(config)])
@@ -411,7 +529,7 @@ await seed()
 server.listen(PORT, '0.0.0.0', () => {
   const lan = Object.values(os.networkInterfaces()).flat().filter((i) => i && i.family === 'IPv4' && !i.internal).map((i) => i.address)
   console.log(`
-RR-Connect demo is running (in-memory database, wiped when you stop it).
+ECHO demo is running (in-memory database, wiped when you stop it).
 
   Presenter:   http://localhost:${PORT}/admin
   Sign in:     ${DEMO_USER.email}  /  ${DEMO_USER.password}

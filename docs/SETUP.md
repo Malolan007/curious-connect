@@ -1,4 +1,4 @@
-# RR-Connect: How to Set Up and Test
+# ECHO: How to Set Up and Test
 
 From a brand-new Supabase account to a public URL your audience can use, plus how to test it.
 Written for the **Phase 7** build (2 December 2026). If the code has moved on, `HANDOVER.md` has the current status.
@@ -30,7 +30,11 @@ Quiz answers are scored on the server, phones show correct or incorrect, points 
 
 ## 0. Try it first without Supabase (optional)
 
-1. Unzip the project. You get a folder called `rr-connect`.
+To see the product working before creating any accounts, run `npm install` and then `npm run demo` in the project folder. It starts the app with an in-memory database and a sample deck, and prints the addresses to open. Sign in at `/admin` with `demo@echo.test` / `DemoPass123`. Everything is erased when you stop it. It is not Supabase and not a test of Supabase, so sections 2 onward are still needed for a real event. Details: `demo/README.md`.
+
+## 1. Run the app on your computer
+
+1. Unzip the project. You get a folder called `echo`.
 2. Open a terminal in that folder (Windows: click the folder's address bar, type `cmd`, Enter. Mac: right-click the
    folder, "New Terminal at Folder").
 3. Install dependencies (a minute or two): `npm install`
@@ -44,7 +48,7 @@ configured" notice. That is expected; the next sections fix it. Stop the server 
 
 1. Sign in at supabase.com and open the dashboard.
 2. Click **New project** (create an organization first if asked; choose the **Free** plan).
-3. Name: `rr-connect`. **Database password:** click "Generate a password" and save it in a password manager now.
+3. Name: `echo`. **Database password:** click "Generate a password" and save it in a password manager now.
    **Region:** closest to your audience (for India, South Asia (Mumbai)).
 4. Click **Create new project** and wait about two minutes.
 
@@ -52,7 +56,7 @@ Dashboard menu names change from time to time. If a label below differs slightly
 
 ## 3. Load the database
 
-The database is defined by **eight SQL files** in `supabase/migrations`. Run them **in order**, once each.
+The database is defined by **nine SQL files** in `supabase/migrations`. Run them **in order**, once each.
 
 1. In Supabase open **SQL Editor**, click **New query**.
 2. Open `supabase/migrations/20260101000001_schema.sql` on your computer, select all, copy.
@@ -66,6 +70,7 @@ The database is defined by **eight SQL files** in `supabase/migrations`. Run the
    5. `20260101000006_realtime_results.sql`
    6. `20260101000007_quiz_scoring_exports.sql`
    7. `20260101000008_flood_limits.sql`
+   8. `20260101000009_slide_backgrounds.sql` (creates the storage bucket for slide background pictures)
 
 **If a file fails, stop.** Do not run later files. Note the exact error. To start over cleanly, delete the project
 (Project Settings, General, Delete project) and create a fresh one.
@@ -89,7 +94,7 @@ phones update at once.
 2. Make sure Realtime is **enabled**. If there is a setting that restricts the project to **private-only channels** (or
    disables public access), leave it **off**: phones use one public channel for slide changes. Private channels are used
    only for the presenter's response notifications, and the database policy limits them to the event's owner.
-3. Nothing else is needed. If Realtime is unavailable, RR-Connect still works by refreshing every few seconds.
+3. Nothing else is needed. If Realtime is unavailable, ECHO still works by refreshing every few seconds.
 
 ## 4. Set up sign-in
 
@@ -116,7 +121,7 @@ rules loaded in section 3.
 
 ## 6. Connect the app
 
-1. In the `rr-connect` folder copy `.env.example` to `.env` (Mac/Linux: `cp .env.example .env`; Windows:
+1. In the `echo` folder copy `.env.example` to `.env` (Mac/Linux: `cp .env.example .env`; Windows:
    `copy .env.example .env`).
 2. Fill in:
 
@@ -277,16 +282,16 @@ whoever is developing, with the exact message or a screenshot.
 
 ## 9. Put the code on GitHub
 
-1. On github.com click **New repository**, name it `rr-connect`, private is fine. Do **not** add a README or
+1. On github.com click **New repository**, name it `echo`, private is fine. Do **not** add a README or
    .gitignore.
 2. In the project folder:
 
 ```bash
 git init
 git add .
-git commit -m "RR-Connect"
+git commit -m "ECHO"
 git branch -M main
-git remote add origin https://github.com/YOUR-NAME/rr-connect.git
+git remote add origin https://github.com/YOUR-NAME/echo.git
 git push -u origin main
 ```
 
@@ -295,12 +300,12 @@ git push -u origin main
 ## 10. Publish on Cloudflare Pages
 
 1. Sign in at dash.cloudflare.com. Open **Workers & Pages**, **Create application**, choose **Pages**, then **Import an
-   existing Git repository**. Connect GitHub and select `rr-connect`.
+   existing Git repository**. Connect GitHub and select `echo`.
 2. Build settings: framework preset Vite (or None); build command `npm run build`; output directory `dist`; root
    directory empty.
 3. Environment variables (Production): `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (your publishable key), and
    `NODE_VERSION` = `22`.
-4. **Save and Deploy**. You get an address like `https://rr-connect.pages.dev`. Variables are baked in at build time:
+4. **Save and Deploy**. You get an address like `https://echo.pages.dev`. Variables are baked in at build time:
    after changing one, redeploy.
 5. Open the address, then open `/admin` directly and refresh. It must load, not show "not found". Pages treats a site
    without a `404.html` as a single-page app, which makes this work.

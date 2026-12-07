@@ -1,4 +1,4 @@
-# Design: RR-Connect Phases 5 to 7
+# Design: ECHO Phases 5 to 7
 
 ## Verification limits in this environment
 No local PostgreSQL, Docker or Supabase CLI. The SQL was first written and reviewed by reading, then run in an in-memory PGlite database (`npm run demo:sql-test`), which passes all six test files. `npm run db:test` on real PostgreSQL and the PostgREST e2e remain unrun. Frontend code is verified by `npm run typecheck`, `npm test` and `npm run build`.

@@ -39,4 +39,4 @@ export async function exportCsv(kind: ExportKind, eventId: string): Promise<stri
   return toCsv((data ?? []) as Array<Record<string, unknown>>, def.columns)
 }
 
-export const exportFilename = (kind: ExportKind, pin: string) => `rr-connect-${EXPORTS[kind].file}-${pin}.csv`
+export const exportFilename = (kind: ExportKind, pin: string) => `echo-${EXPORTS[kind].file}-${pin}.csv`

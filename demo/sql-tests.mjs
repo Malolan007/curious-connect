@@ -37,13 +37,28 @@ if (process.argv[1]?.endsWith('sql-tests.mjs')) {
     const stmts = splitStatements(readFileSync(join(root, 'tests', f), 'utf8'))
     let n = 0
     try {
-      for (const s of stmts) { n++; await db.exec(s) }
+      // PGlite runs in WebAssembly with a millisecond clock, so two statements in the same millisecond share a timestamp and
+      // tests that check "newest first" become flaky. Real PostgreSQL has microseconds. A 2 ms pause gives each statement its own.
+      for (const s of stmts) { n++; await db.exec(s); await new Promise((r) => setTimeout(r, 2)) }
       console.log(`PASS ${f} (${stmts.length} statements)`)
     } catch (e) {
       failed++
       console.log(`FAIL ${f} at statement ${n}/${stmts.length}\n  ${String(e.message).split('\n')[0]}\n  ${stmts[n - 1].replace(/\s+/g, ' ').slice(0, 220)}`)
     }
     await db.close()
+  }
+  // Shared case list: the database validator must agree with the list (the browser validator is checked against the same list in npm test).
+  if (!want.length || want.includes('07')) {
+    const cases = JSON.parse(readFileSync(join(root, 'tests', 'background-cases.json'), 'utf8'))
+    const db = await freshDb()
+    const wrong = []
+    for (const c of cases) {
+      const r = await db.query(`select public.validate_slide_config('heading', $1::jsonb) as msg`, [JSON.stringify({ subtitle: '', design: c.design })])
+      if ((r.rows[0].msg === null) !== c.valid) wrong.push(`${c.name}: expected ${c.valid ? 'valid' : 'invalid'}, database said ${r.rows[0].msg ?? 'valid'}`)
+    }
+    await db.close()
+    if (wrong.length) { failed++; console.log(`FAIL background-cases.json (${wrong.length} of ${cases.length})\n  ${wrong.join('\n  ')}`) }
+    else console.log(`PASS background-cases.json (${cases.length} cases agree with validate_slide_config)`)
   }
   process.exit(failed ? 1 : 0)
 }

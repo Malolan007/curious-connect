@@ -11,9 +11,9 @@ describe('participant session', () => {
     expect(loadSession()).toEqual(session)
   })
   it('ignores corrupt or incomplete data instead of throwing', () => {
-    localStorage.setItem('rrc.participant.v1', '{not json')
+    localStorage.setItem('echo.participant.v1', '{not json')
     expect(loadSession()).toBeNull()
-    localStorage.setItem('rrc.participant.v1', JSON.stringify({ token: 'short' }))
+    localStorage.setItem('echo.participant.v1', JSON.stringify({ token: 'short' }))
     expect(loadSession()).toBeNull()
   })
   it('falls back to memory when storage is blocked', () => {

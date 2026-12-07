@@ -1,4 +1,4 @@
-# RR-Connect: Handover Document
+# ECHO: Handover Document
 
 **State of the project:** all seven phases are built in code. What remains is verification on a live Supabase project, Cloudflare and real devices, which only the owner can do (section 17 has the details).
 **Written:** 29 November 2026 (Phases 1 to 4). **Updated:** 2 December 2026 (Phases 5 to 7 and the local demo). This file is at the root of the repository.
@@ -16,7 +16,7 @@ Give the next Claude session, in one message:
 2. **This file** as a separate attachment too (so it is read first).
 3. **The original specification** ("PROJECT: MENTICLONE – FULL-FEATURED AUDIENCE ENGAGEMENT PLATFORM (NO-COST MVP)") if
    you still have it. Section 9 below summarises every requirement from it, so the project can continue without it, but
-   the original is authoritative if the two ever disagree. The product is named **RR-Connect** (the spec's working name
+   the original is authoritative if the two ever disagree. The product is named **ECHO** (the spec's working name
    was MentiClone).
 4. **The master prompt** from section 1, pasted as the message text.
 
@@ -24,7 +24,7 @@ Why Markdown (`.md`): it is plain text, so any Claude session can read it whethe
 repository and versions with the code; and it renders nicely in GitHub and most editors. Its only weakness is that it
 does not render in a bare text viewer, which does not matter for a Claude session.
 
-What the next session does **not** have: this conversation, the previous session's sandbox, or the "RR-Connect Setup
+What the next session does **not** have: this conversation, the previous session's sandbox, or the "ECHO Setup
 Guide" Claude Doc (its content is now `docs/SETUP.md`). Everything needed is in the zip.
 
 ---
@@ -32,7 +32,7 @@ Guide" Claude Doc (its content is now `docs/SETUP.md`). Everything needed is in 
 ## 1. Master prompt (paste this as the first message)
 
 ```text
-You are taking over development of RR-Connect: a zero-cost, Mentimeter-style audience engagement web app.
+You are taking over development of ECHO: a zero-cost, Mentimeter-style audience engagement web app.
 Front end: React + TypeScript + Vite + Tailwind. Back end: Supabase (PostgreSQL, Auth, Realtime, Row Level Security).
 Hosting: Cloudflare Pages Free. Source control: GitHub Free. All 7 phases are built in code. You continue
 from live verification: fixing whatever the owner finds when they run it on real Supabase, Cloudflare and phones.
@@ -784,7 +784,7 @@ results.
 - The shell may be `sh`/dash: brace expansion (`mkdir -p a/{b,c}`) silently creates a folder literally named `{b,c}`. Use
   `bash -c '...'`.
 - PostgreSQL: `service postgresql start`; create a superuser role matching the current user (`create role root superuser
-  login`). `npm run db:test` creates and drops `rr_connect_test`. `now()` is constant inside a transaction: SQL tests
+  login`). `npm run db:test` creates and drops `echo_test`. `now()` is constant inside a transaction: SQL tests
   use separate statements and `pg_temp.age()` to move timestamps.
 - Test helpers created by a superuser need `grant execute ... to public` in `pg_temp`, because default execute
   privileges are revoked (D9).
@@ -894,7 +894,7 @@ deployment guide, known limitations, future enhancements.
 | `npm test` | 164 unit, hook and component tests |
 | `npm run typecheck` / `npm run build` | Type check / production build |
 | `npm run db:test` | SQL tests (needs local PostgreSQL) |
-| `npm run demo` | Local demo: in-memory database, sample deck, sign-in `demo@rrconnect.test` / `DemoPass123`, at `http://localhost:8787` |
+| `npm run demo` | Local demo: in-memory database, sample deck, sign-in `demo@echo.test` / `DemoPass123`, at `http://localhost:8787` |
 | `npm run demo:sql-test` | SQL tests 01 to 06 in an in-memory database (no PostgreSQL needed) |
 | `npm run demo:smoke` | 28 checks against a running demo (restart the demo afterwards) |
 | `POSTGREST=/path/to/postgrest npm run e2e` | 25 end-to-end checks through PostgREST (run `npm run db:test` first) |
@@ -996,7 +996,7 @@ and limits are in `demo/README.md`; the short version:
   is not enforced. None of this is Supabase, so it does not test Supabase's gateway, Auth, Realtime limits or any load.
 - **App change:** `src/lib/supabase.ts` treats `VITE_SUPABASE_URL=same-origin` as "the address this page came from". The demo build
   (`demo/build.mjs`) uses that so phones on the same network work. Real deployments use their own https URL and are unchanged.
-- **Sample data:** one account (`demo@rrconnect.test` / `DemoPass123`) and one deck, "RR-Connect product demo", with every activity
+- **Sample data:** one account (`demo@echo.test` / `DemoPass123`) and one deck, "ECHO product demo", with every activity
   type and two quizzes.
 - **What it found:** running the SQL tests there was the first execution of migrations 7 and 8, tests 05 and 06 and the leaderboard
   code. It exposed the leaderboard limit bug (D37) and two test bugs.

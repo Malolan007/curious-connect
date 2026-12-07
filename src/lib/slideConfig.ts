@@ -3,7 +3,6 @@
 import { z } from 'zod'
 import type { SlideType } from '@/types/slides'
 
-const design = z.object({ background: z.enum(['navy', 'violet', 'light']) }).optional()
 const optionText = z.string().trim().min(1, 'Required').max(120, 'Keep it under 120 characters')
 const list = (min: number, max: number) =>
   z.array(optionText).min(min, `Add at least ${min}`).max(max, `At most ${max}`)
@@ -11,6 +10,26 @@ const httpsUrl = z.string().max(1000).refine((v) => v.trim() === '' || /^https:\
 const int = (min: number, max: number, label: string) =>
   z.number({ error: `${label} must be a number` }).int(`${label} must be a whole number`)
     .min(min, `${label}: ${min} or more`).max(max, `${label}: ${max} or less`)
+
+/**
+ * Where an uploaded slide background lives in storage: `<owner id>/<random id>.<jpg|png|webp>`.
+ * Only this exact shape is accepted, so a slide can never point at an outside address or climb out of the folder.
+ * The database checks the same pattern (validate_slide_config); change both together.
+ */
+const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
+/** How much a picture background is darkened when the presenter has not chosen (percent). */
+export const DEFAULT_BACKGROUND_DIM = 40
+export const BACKGROUND_PATH_PATTERN = new RegExp(`^${UUID}/${UUID}\\.(jpg|png|webp)$`)
+
+const design = z.object({
+  background: z.enum(['navy', 'violet', 'light', 'image']),
+  image_path: z.string().regex(BACKGROUND_PATH_PATTERN, 'Upload the image again').optional(),
+  dim: int(0, 80, 'Darkening').optional(),
+}).superRefine((v, ctx) => {
+  if (v.background === 'image' && !v.image_path) {
+    ctx.addIssue({ code: 'custom', path: ['image_path'], message: 'Upload an image, or choose a colour' })
+  }
+}).optional()
 
 export const configSchemas = {
   heading: z.object({ subtitle: z.string().max(300), design }),

@@ -3,7 +3,7 @@
 # Needs: the DB from `npm run db:test`, and a PostgREST binary (set POSTGREST=/path/to/postgrest).
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-DB=rr_connect_test
+DB=echo_test
 PG="${POSTGREST:?set POSTGREST to the postgrest binary}"
 SECRET="test-secret-test-secret-test-secret-123456"
 OWNER=aaaaaaaa-1111-0000-0000-00000000000e

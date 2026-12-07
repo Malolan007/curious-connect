@@ -1,4 +1,4 @@
-# RR-Connect architecture
+# ECHO architecture
 
 ## Shape
 Static React app (Cloudflare Pages) talking directly to Supabase. All trusted logic is Postgres:

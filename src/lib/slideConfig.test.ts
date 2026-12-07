@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { convertSlide, defaultConfigs, isSaveable, newDraftSlide, validateSlide, type Slide } from './slideConfig'
 import { SLIDE_META } from './slideMeta'
 import type { SlideType } from '@/types/slides'
+import backgroundCases from '../../supabase/tests/background-cases.json'
 
 const types = Object.keys(SLIDE_META) as SlideType[]
 const make = (type: SlideType, patch: Record<string, unknown> = {}, extra: Partial<Slide> = {}) => {
@@ -89,5 +90,24 @@ describe('convertSlide', () => {
   })
   it('default config factories return fresh objects', () => {
     expect(defaultConfigs.poll()).not.toBe(defaultConfigs.poll())
+  })
+})
+
+describe('slide backgrounds (shared case list, also checked against the database)', () => {
+  it.each(backgroundCases.map((c) => [c.name, c] as const))('%s', (_name, c) => {
+    const slide = { ...newDraftSlide('heading', 'p', 's', 0), config: { subtitle: '', design: c.design } } as unknown as Slide
+    const errors = validateSlide(slide)
+    expect(Object.keys(errors).length === 0).toBe(c.valid)
+  })
+
+  it('asks for a picture or a colour when image is chosen with nothing uploaded', () => {
+    const slide = { ...newDraftSlide('heading', 'p', 's', 0), config: { subtitle: '', design: { background: 'image' } } } as unknown as Slide
+    expect(validateSlide(slide)['config.design.image_path']).toMatch(/Upload an image/)
+  })
+
+  it('keeps the picture when a slide changes type', () => {
+    const design = { background: 'image', image_path: '0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d/3f2a9c1e-5b7d-4e86-9a10-c2d4e6f80a12.jpg', dim: 30 }
+    const poll = { ...newDraftSlide('poll', 'p', 's', 0), config: { ...newDraftSlide('poll', 'p', 's', 0).config, design } } as unknown as Slide
+    expect((convertSlide(poll, 'quiz').config as { design: unknown }).design).toEqual(design)
   })
 })

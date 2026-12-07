@@ -1,4 +1,4 @@
-# Deploying RR-Connect
+# Deploying ECHO
 
 A checklist for taking the code from this repository to a public site. The click-by-click detail (screens, troubleshooting,
 free-tier limits) is in `docs/SETUP.md`; this file is the order of work and what to check at each step.
@@ -8,13 +8,17 @@ Nothing here has been performed by the developer: it needs your Supabase, GitHub
 
 ## Optional: see it working first
 
+`npm run demo` runs the whole product locally with an in-memory database and no accounts (see `demo/README.md`). `npm run demo:sql-test` runs the SQL tests the same way, with no PostgreSQL installed. Neither replaces the live checks below.
+
+## Before you start
+
 - `npm install`, `npm run typecheck`, `npm test` and `npm run build` all pass on your machine.
 - You have a Supabase account (free plan), a GitHub account and a Cloudflare account.
 
 ## 1. Supabase
 
 1. Create a project (SQL editor and settings are described in `docs/SETUP.md` sections 2 to 5).
-2. Apply the **eight** migrations in `supabase/migrations/` **in order**, one at a time, in the SQL editor. Stop at the first
+2. Apply the **nine** migrations in `supabase/migrations/` **in order**, one at a time, in the SQL editor. Stop at the first
    error and do not continue.
 
    | # | File | Adds |
@@ -27,6 +31,7 @@ Nothing here has been performed by the developer: it needs your Supabase, GitHub
    | 6 | `20260101000006_realtime_results.sql` | Realtime triggers, results, moderation |
    | 7 | `20260101000007_quiz_scoring_exports.sql` | Quiz scoring, reveal to phones, leaderboard, export data |
    | 8 | `20260101000008_flood_limits.sql` | Vote burst limit |
+   | 9 | `20260101000009_slide_backgrounds.sql` | Storage bucket `slide-backgrounds` and its policies; picture backgrounds allowed on slides |
 
    Migrations 7 and 8 have run only in the in-memory demo database (`npm run demo:sql-test`), not on real PostgreSQL or Supabase. If one fails, copy
    the exact error message and the line it points to.
@@ -61,7 +66,7 @@ All work should go on a branch and be merged by you.
 git checkout -b release/phase-7
 git add .gitignore .env.example docs scripts src supabase public index.html package.json package-lock.json tsconfig*.json vite.config.ts vitest.config.ts README.md HANDOVER.md .kiro
 git status        # confirm there is no .env and no node_modules in the list
-git commit -m "RR-Connect phases 5 to 7"
+git commit -m "ECHO phases 5 to 7"
 git push -u origin release/phase-7
 ```
 
@@ -104,7 +109,8 @@ Settings: build command `npm run build`, output directory `dist`, environment va
 
 ## 7. Go-live checklist
 
-- [ ] All eight migrations applied, no errors
+- [ ] All nine migrations applied, no errors
+- [ ] Storage shows the `slide-backgrounds` bucket (public, 5 MB, JPEG/PNG/WebP); uploading a slide background works and it shows on the big screen
 - [ ] R2 privilege checks passed; security advisor warnings read
 - [ ] Site loads at `/admin` directly; no CSP errors in the console
 - [ ] Green Realtime dot; votes appear on the big screen without waiting

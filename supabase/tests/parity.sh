@@ -2,7 +2,7 @@
 # Client/database validator parity. Needs the test database from run.sh to exist.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-DB=rr_connect_test
+DB=echo_test
 {
   cat <<'SQL'
 create or replace function pg_temp.parity(i int, t text, cfg text, client_ok boolean, must_reject boolean) returns void language plpgsql as $$
