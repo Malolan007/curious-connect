@@ -111,3 +111,9 @@ describe('slide backgrounds (shared case list, also checked against the database
     expect((convertSlide(poll, 'quiz').config as { design: unknown }).design).toEqual(design)
   })
 })
+
+describe('default background', () => {
+  it.each(types)('%s: a new slide starts on Shine On', (type) => {
+    expect((newDraftSlide(type, 'p', 's', 0).config as { design?: { background: string } }).design).toEqual({ background: 'shineon' })
+  })
+})

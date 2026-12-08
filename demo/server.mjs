@@ -294,7 +294,7 @@ wss.on('connection', (ws, req) => {
 })
 
 // ---------------------------------------------------------------- HTTP
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.json': 'application/json', '.png': 'image/png', '.ico': 'image/x-icon' }
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.ico': 'image/x-icon' }
 const MAX_BODY = 12 * 1024 * 1024
 const readRaw = (req) => new Promise((resolve, reject) => {
   const chunks = []; let size = 0
@@ -497,13 +497,13 @@ function makeDemoBackground(w = 960, h = 540) {
 async function seed() {
   const u = await createUser(DEMO_USER.email, DEMO_USER.password)
   const auth = { sub: u.id, role: 'authenticated' }
-  const d = (bg = 'navy') => ({ design: { background: bg } })
-  // The opening slide uses an uploaded-style picture background so the feature is visible straight away.
+  const d = (bg = 'shineon') => ({ design: { background: bg } })   // Shine On is the default, as for any new slide
+  // The closing slide uses an uploaded picture, so that option is visible too.
   const welcomePath = `${u.id}/${randomUUID()}.png`
   objects.set(`${BUCKET}/${welcomePath}`, { bytes: makeDemoBackground(), type: 'image/png' })
   const welcomeDesign = { design: { background: 'image', image_path: welcomePath, dim: 20 } }
   const slides = [
-    ['heading', 'Welcome to the ECHO demo', { subtitle: 'Join on your phone and answer along', ...welcomeDesign }],
+    ['heading', 'Welcome to the ECHO demo', { subtitle: 'Join on your phone and answer along', ...d() }],
     ['poll', 'Which feature should we ship first?', { options: ['Live polls', 'Quizzes', 'Word clouds', 'Q&A'], description: '', image_url: '', ...d('violet') }],
     ['word_cloud', 'One word to describe today', { max_entries: 3, max_length: 30, ...d() }],
     ['quiz', 'Which planet is closest to the Sun?', { options: ['Venus', 'Mercury', 'Mars', 'Earth'], description: '', image_url: '', time_limit: 20, points: 1000, speed_bonus: true, ...d() }, 1],
@@ -513,7 +513,7 @@ async function seed() {
     ['multi_poll', 'Which devices are you using?', { options: ['Phone', 'Tablet', 'Laptop'], description: '', image_url: '', max_choices: null, ...d('light') }],
     ['open_ended', 'What would you change?', { max_length: 280, max_entries: 1, show_names: true, ...d() }],
     ['qa', 'Ask us anything', { max_length: 200, allow_anonymous: true, ...d() }],
-    ['heading', 'Thank you', { subtitle: 'Export the data from the control bar', ...d('violet') }],
+    ['heading', 'Thank you', { subtitle: 'Export the data from the control bar', ...welcomeDesign }],
   ]
   await asRole(auth, 'seed', async (tx) => {
     const p = await tx.query(`insert into public.presentations (owner_id, title, description) values ($1, 'ECHO product demo', 'A sample deck that uses every activity type') returning id`, [u.id])

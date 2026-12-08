@@ -56,7 +56,7 @@ Dashboard menu names change from time to time. If a label below differs slightly
 
 ## 3. Load the database
 
-The database is defined by **nine SQL files** in `supabase/migrations`. Run them **in order**, once each.
+The database is defined by **ten SQL files** in `supabase/migrations`. Run them **in order**, once each.
 
 1. In Supabase open **SQL Editor**, click **New query**.
 2. Open `supabase/migrations/20260101000001_schema.sql` on your computer, select all, copy.
@@ -71,6 +71,7 @@ The database is defined by **nine SQL files** in `supabase/migrations`. Run them
    6. `20260101000007_quiz_scoring_exports.sql`
    7. `20260101000008_flood_limits.sql`
    8. `20260101000009_slide_backgrounds.sql` (creates the storage bucket for slide background pictures)
+   9. `20260101000010_shineon_default.sql` (allows the built-in Shine On background; without it, saving a new slide fails)
 
 **If a file fails, stop.** Do not run later files. Note the exact error. To start over cleanly, delete the project
 (Project Settings, General, Delete project) and create a fresh one.

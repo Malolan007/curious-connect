@@ -25,38 +25,72 @@ const setup = (initial: Design) => {
   return { seen, last: () => seen[seen.length - 1], user: userEvent.setup({ applyAccept: false }) }
 }
 const chooser = () => screen.getByTestId('background-file')
+const radios = () => screen.getAllByRole('radio').map((r) => (r as HTMLInputElement).value)
+const dimSlider = () => screen.queryByRole('slider', { name: /darken/i })
 
 beforeEach(() => h.uploadBackground.mockReset().mockResolvedValue(NEW_PATH))
 
-describe('colours', () => {
-  it('offers the three colours and no Image option until a picture exists', () => {
+describe('choices', () => {
+  it('offers Shine On first, then the three solid colours; no "Your image" until something is uploaded', () => {
     setup({ background: 'navy' })
-    expect(screen.getAllByRole('radio').map((r) => (r as HTMLInputElement).value)).toEqual(['navy', 'violet', 'light'])
-    expect(screen.getByRole('radio', { name: 'Navy' })).toBeChecked()
+    expect(radios()).toEqual(['shineon', 'navy', 'violet', 'light'])
+    expect(screen.getByRole('radio', { name: /shine on/i })).toBeInTheDocument()
+    expect(screen.getByText('Solid colour')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /upload an image/i })).toBeInTheDocument()
   })
 
-  it('defaults to navy when the slide has no design yet', () => {
+  it('a slide with no background recorded shows Shine On as selected', () => {
     setup(undefined)
-    expect(screen.getByRole('radio', { name: 'Navy' })).toBeChecked()
+    expect(screen.getByRole('radio', { name: /shine on/i })).toBeChecked()
   })
 
-  it('switching colour changes only the colour', async () => {
-    const { user, last } = setup({ background: 'navy' })
+  it('choosing a colour changes only the background', async () => {
+    const { user, last } = setup({ background: 'shineon' })
     await user.click(screen.getByRole('radio', { name: 'Light' }))
     expect(last()).toEqual({ background: 'light' })
     expect(screen.getByRole('radio', { name: 'Light' })).toBeChecked()
+  })
+
+  it('can go back to Shine On from a colour', async () => {
+    const { user, last } = setup({ background: 'violet' })
+    await user.click(screen.getByRole('radio', { name: /shine on/i }))
+    expect(last()).toEqual({ background: 'shineon' })
+  })
+})
+
+describe('darkening', () => {
+  it('is offered for the pictures, not for solid colours', () => {
+    setup({ background: 'shineon' })
+    expect(dimSlider()).toHaveValue('15')        // Shine On is already dark: a light default
+  })
+
+  it('is hidden for a solid colour', () => {
+    setup({ background: 'navy' })
+    expect(dimSlider()).not.toBeInTheDocument()
+  })
+
+  it('changes only the darkening', () => {
+    const { last } = setup({ background: 'shineon' })
+    fireEvent.change(dimSlider()!, { target: { value: '30' } })   // jsdom does not move a slider on arrow keys
+    expect(last()).toEqual({ background: 'shineon', dim: 30 })
+  })
+
+  it('is not carried from one picture to another: each starts from its own default', async () => {
+    const { user, last } = setup({ background: 'image', image_path: PATH, dim: 70 })
+    await user.click(screen.getByRole('radio', { name: /shine on/i }))
+    expect(last()).toEqual({ background: 'shineon', image_path: PATH })
+    expect(dimSlider()).toHaveValue('15')
   })
 })
 
 describe('uploading', () => {
   it('uploads the chosen file, then switches the slide to it with the default darkening', async () => {
-    const { user, last } = setup({ background: 'violet' })
+    const { user, last } = setup({ background: 'shineon' })
     const file = picture()
     await user.upload(chooser(), file)
     await waitFor(() => expect(last()).toEqual({ background: 'image', image_path: NEW_PATH, dim: 40 }))
     expect(h.uploadBackground).toHaveBeenCalledWith(file)
-    expect(screen.getByRole('radio', { name: 'Image' })).toBeChecked()
+    expect(screen.getByRole('radio', { name: /your image/i })).toBeChecked()
     expect(screen.getByRole('img', { name: /uploaded background/i })).toHaveAttribute('src', `https://files.example/${NEW_PATH}`)
   })
 
@@ -99,24 +133,26 @@ describe('uploading', () => {
   })
 })
 
-describe('with a picture', () => {
+describe('with an uploaded picture', () => {
   const withPicture: Design = { background: 'image', image_path: PATH, dim: 55 }
 
-  it('shows the picture, an Image option that is selected, and the darkening', () => {
+  it('shows the picture, a selected "Your image" option and its darkening', () => {
     setup(withPicture)
-    expect(screen.getByRole('radio', { name: 'Image' })).toBeChecked()
+    expect(radios()).toEqual(['shineon', 'image', 'navy', 'violet', 'light'])
+    expect(screen.getByRole('radio', { name: /your image/i })).toBeChecked()
     expect(screen.getByRole('img', { name: /uploaded background/i })).toHaveAttribute('src', `https://files.example/${PATH}`)
-    expect(screen.getByRole('slider', { name: /darken/i })).toHaveValue('55')
+    expect(dimSlider()).toHaveValue('55')
     expect(screen.queryByRole('button', { name: /upload an image/i })).not.toBeInTheDocument()
   })
 
   it('keeps the picture when switching to a colour, and can switch back', async () => {
     const { user, last } = setup(withPicture)
     await user.click(screen.getByRole('radio', { name: 'Violet' }))
-    expect(last()).toEqual({ background: 'violet', image_path: PATH, dim: 55 })
-    expect(screen.getByRole('radio', { name: 'Image' })).toBeInTheDocument()
-    await user.click(screen.getByRole('radio', { name: 'Image' }))
-    expect(last()).toEqual({ background: 'image', image_path: PATH, dim: 55 })
+    expect(last()).toEqual({ background: 'violet', image_path: PATH })
+    expect(screen.getByRole('radio', { name: /your image/i })).toBeInTheDocument()
+    await user.click(screen.getByRole('radio', { name: /your image/i }))
+    expect(last()).toEqual({ background: 'image', image_path: PATH })
+    expect(dimSlider()).toHaveValue('40')
   })
 
   it('Replace uploads a new picture and keeps the chosen darkening', async () => {
@@ -125,11 +161,11 @@ describe('with a picture', () => {
     await waitFor(() => expect(last()).toEqual({ background: 'image', image_path: NEW_PATH, dim: 55 }))
   })
 
-  it('Remove drops the picture and returns to a colour', async () => {
+  it('Remove drops the picture and returns to Shine On', async () => {
     const { user, last } = setup(withPicture)
     await user.click(screen.getByRole('button', { name: /remove image/i }))
-    expect(last()).toEqual({ background: 'navy' })
-    expect(screen.queryByRole('radio', { name: 'Image' })).not.toBeInTheDocument()
+    expect(last()).toEqual({ background: 'shineon' })
+    expect(screen.queryByRole('radio', { name: /your image/i })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: /upload an image/i })).toBeInTheDocument()
   })
 
@@ -137,11 +173,5 @@ describe('with a picture', () => {
     const { user, last } = setup({ background: 'light', image_path: PATH, dim: 10 })
     await user.click(screen.getByRole('button', { name: /remove image/i }))
     expect(last()).toEqual({ background: 'light' })
-  })
-
-  it('the darkening slider changes only the darkening', async () => {
-    const { last } = setup(withPicture)
-    fireEvent.change(screen.getByRole('slider', { name: /darken/i }), { target: { value: '60' } })   // jsdom does not move a slider on arrow keys
-    expect(last()).toEqual({ background: 'image', image_path: PATH, dim: 60 })
   })
 })

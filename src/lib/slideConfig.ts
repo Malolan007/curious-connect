@@ -1,7 +1,7 @@
 // Single source of truth for slide configuration shapes, defaults and validation.
 // The database re-checks the same rules (validate_slide_config), so keep both in step.
 import { z } from 'zod'
-import type { SlideType } from '@/types/slides'
+import type { Background, SlideType } from '@/types/slides'
 
 const optionText = z.string().trim().min(1, 'Required').max(120, 'Keep it under 120 characters')
 const list = (min: number, max: number) =>
@@ -17,12 +17,17 @@ const int = (min: number, max: number, label: string) =>
  * The database checks the same pattern (validate_slide_config); change both together.
  */
 const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
+/** The background every new slide starts with, and the one used when a slide has none recorded. */
+export const DEFAULT_BACKGROUND: Background = 'shineon'
 /** How much a picture background is darkened when the presenter has not chosen (percent). */
 export const DEFAULT_BACKGROUND_DIM = 40
+/** The built-in picture is already dark, so it needs only a little. */
+export const DEFAULT_SHINEON_DIM = 15
+export const defaultDim = (background: Background | undefined) => ((background ?? DEFAULT_BACKGROUND) === 'shineon' ? DEFAULT_SHINEON_DIM : DEFAULT_BACKGROUND_DIM)
 export const BACKGROUND_PATH_PATTERN = new RegExp(`^${UUID}/${UUID}\\.(jpg|png|webp)$`)
 
 const design = z.object({
-  background: z.enum(['navy', 'violet', 'light', 'image']),
+  background: z.enum(['shineon', 'navy', 'violet', 'light', 'image']),
   image_path: z.string().regex(BACKGROUND_PATH_PATTERN, 'Upload the image again').optional(),
   dim: int(0, 80, 'Darkening').optional(),
 }).superRefine((v, ctx) => {
@@ -77,7 +82,7 @@ interface SlideBase<K extends SlideType> {
 export type Slide = { [K in SlideType]: SlideBase<K> }[SlideType]
 
 // ---------- defaults ----------
-const base = { design: { background: 'navy' as const } }
+const base = { design: { background: DEFAULT_BACKGROUND } }
 export const defaultConfigs: { [K in SlideType]: () => SlideConfigMap[K] } = {
   heading: () => ({ subtitle: '', ...base }),
   text: () => ({ body: '', ...base }),

@@ -3,7 +3,7 @@ import { ImageOff } from 'lucide-react'
 import type { SlideConfigMap, Slide } from '@/lib/slideConfig'
 import { cn } from '@/lib/utils'
 import { SlideBackdrop } from './SlideBackdrop'
-import { THEMES } from './slideTheme'
+import { themeFor } from './slideTheme'
 
 function SlideImage({ url, className }: { url: string; className?: string }) {
   const [failed, setFailed] = useState(false)
@@ -18,7 +18,7 @@ function SlideImage({ url, className }: { url: string; className?: string }) {
 export function SlideCanvas({ slide, responseCount }: { slide: Slide; responseCount?: number }) {
   const live = responseCount !== undefined
   const n = responseCount ?? 0
-  const theme = THEMES[slide.config.design?.background ?? 'navy']
+  const theme = themeFor(slide.config.design)
   const title = slide.title.trim()
   const Title = ({ size = 'text-[4.2cqw]' }: { size?: string }) =>
     <h2 className={cn('font-display font-bold leading-[1.1]', size)}>{title || 'Untitled'}</h2>

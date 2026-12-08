@@ -18,7 +18,7 @@ Nothing here has been performed by the developer: it needs your Supabase, GitHub
 ## 1. Supabase
 
 1. Create a project (SQL editor and settings are described in `docs/SETUP.md` sections 2 to 5).
-2. Apply the **nine** migrations in `supabase/migrations/` **in order**, one at a time, in the SQL editor. Stop at the first
+2. Apply the **ten** migrations in `supabase/migrations/` **in order**, one at a time, in the SQL editor. Stop at the first
    error and do not continue.
 
    | # | File | Adds |
@@ -32,6 +32,7 @@ Nothing here has been performed by the developer: it needs your Supabase, GitHub
    | 7 | `20260101000007_quiz_scoring_exports.sql` | Quiz scoring, reveal to phones, leaderboard, export data |
    | 8 | `20260101000008_flood_limits.sql` | Vote burst limit |
    | 9 | `20260101000009_slide_backgrounds.sql` | Storage bucket `slide-backgrounds` and its policies; picture backgrounds allowed on slides |
+   | 10 | `20260101000010_shineon_default.sql` | Allows the built-in Shine On background (the default for new slides) |
 
    Migrations 7 and 8 have run only in the in-memory demo database (`npm run demo:sql-test`), not on real PostgreSQL or Supabase. If one fails, copy
    the exact error message and the line it points to.
@@ -109,7 +110,7 @@ Settings: build command `npm run build`, output directory `dist`, environment va
 
 ## 7. Go-live checklist
 
-- [ ] All nine migrations applied, no errors
+- [ ] All ten migrations applied, no errors
 - [ ] Storage shows the `slide-backgrounds` bucket (public, 5 MB, JPEG/PNG/WebP); uploading a slide background works and it shows on the big screen
 - [ ] R2 privilege checks passed; security advisor warnings read
 - [ ] Site loads at `/admin` directly; no CSP errors in the console

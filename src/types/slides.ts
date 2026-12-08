@@ -7,5 +7,8 @@ export const INTERACTIVE_SLIDE_TYPES: SlideType[] = [
 ]
 export const CONTENT_SLIDE_TYPES: SlideType[] = ['heading', 'text', 'image']
 
-/** Three colours, or an uploaded picture. A slide can keep an uploaded picture while a colour is selected. */
-export type Background = 'navy' | 'violet' | 'light' | 'image'
+/**
+ * 'shineon' is the built-in ECHO picture (the default). Then three solid colours, or 'image': a picture the presenter uploaded.
+ * A slide can keep an uploaded picture while another background is selected.
+ */
+export type Background = 'shineon' | 'navy' | 'violet' | 'light' | 'image'

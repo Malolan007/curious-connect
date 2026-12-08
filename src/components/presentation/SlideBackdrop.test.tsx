@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 vi.mock('@/services/backgroundService', () => ({ backgroundUrl: (p: string) => `https://files.example/${p}` }))
 import { newDraftSlide, type Slide } from '@/lib/slideConfig'
 import { LiveSlide } from './LiveSlide'
-import { SlideBackdrop } from './SlideBackdrop'
+import { SHINEON_URL, SlideBackdrop } from './SlideBackdrop'
 import { SlideCanvas } from './SlideCanvas'
 import { THEMES } from './slideTheme'
 
@@ -26,8 +26,25 @@ describe('SlideBackdrop', () => {
     expect((b.container.querySelector('div[aria-hidden]') as HTMLElement).style.opacity).toBe('0')
   })
 
+  it('with no background recorded, shows the built-in Shine On picture lightly darkened', () => {
+    const { container } = render(<SlideBackdrop design={undefined} />)
+    expect(container.querySelector('img')).toHaveAttribute('src', SHINEON_URL)
+    expect((container.querySelector('div[aria-hidden]') as HTMLElement).style.opacity).toBe('0.15')
+  })
+
+  it('Shine On uses its own darkening when one is chosen', () => {
+    const { container } = render(<SlideBackdrop design={{ background: 'shineon', dim: 50 }} />)
+    expect(container.querySelector('img')).toHaveAttribute('src', SHINEON_URL)
+    expect((container.querySelector('div[aria-hidden]') as HTMLElement).style.opacity).toBe('0.5')
+  })
+
+  it('Shine On wins over an uploaded picture that is only kept for later', () => {
+    const { container } = render(<SlideBackdrop design={{ background: 'shineon', image_path: PATH }} />)
+    expect(container.querySelectorAll('img')).toHaveLength(1)
+    expect(container.querySelector('img')).toHaveAttribute('src', SHINEON_URL)
+  })
+
   it.each([
-    ['no design', undefined],
     ['a colour', { background: 'violet' }],
     ['a colour while a picture is kept for later', { background: 'light', image_path: PATH }],
     ['image chosen but no picture', { background: 'image' }],
@@ -57,6 +74,12 @@ describe('slides with a picture background', () => {
     expect(container.firstElementChild!.className).toContain('text-white')
   })
 
+  it('a new slide shows Shine On by default', () => {
+    const { container } = render(<SlideCanvas slide={{ ...newDraftSlide('poll', 'p', 's1', 0), title: 'Q' } as Slide} />)
+    expect(container.querySelector('img')).toHaveAttribute('src', SHINEON_URL)
+    expect(container.firstElementChild!.className).toContain('text-white')
+  })
+
   it('a colour slide has no picture element', () => {
     const { container } = render(<SlideCanvas slide={withDesign('heading', { background: 'violet', image_path: PATH })} />)
     expect(container.querySelector('img')).toBeNull()
@@ -70,8 +93,8 @@ describe('slides with a picture background', () => {
 })
 
 describe('themes', () => {
-  it('the picture theme uses light text and tinted panels', () => {
-    expect(THEMES.image.surface).toContain('text-white')
-    expect(THEMES.image.row).toContain('bg-black')
+  it.each(['image', 'shineon'] as const)('the %s theme uses light text and tinted panels', (k) => {
+    expect(THEMES[k].surface).toContain('text-white')
+    expect(THEMES[k].row).toContain('bg-black')
   })
 })

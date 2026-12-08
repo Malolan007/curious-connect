@@ -5,7 +5,7 @@ import type { Leaderboard, SlideResults } from '@/types/results'
 import { cn } from '@/lib/utils'
 import { SlideBackdrop } from './SlideBackdrop'
 import { SlideCanvas } from './SlideCanvas'
-import { THEMES } from './slideTheme'
+import { themeFor } from './slideTheme'
 import { BarResults } from './results/BarResults'
 import { LeaderboardView } from './results/Leaderboard'
 import { OpenEndedResults, QaResults } from './results/FeedResults'
@@ -40,7 +40,7 @@ const PHASE_TEXT = { open: 'Accepting responses', closed: 'Submissions closed', 
 export function LiveSlide({ slide, results, leaderboard = null, clockOffsetMs, moderating, onRemove }: Props) {
   if (['heading', 'text', 'image'].includes(slide.type)) return <SlideCanvas slide={slide} />
 
-  const theme = THEMES[slide.config.design?.background ?? 'navy']
+  const theme = themeFor(slide.config.design)
   // Results can lag one refresh behind a slide change: ignore any that belong to another slide.
   const ready = results !== null && results.slide_id === slide.id && results.type === slide.type
   const title = slide.title.trim() || 'Untitled'
